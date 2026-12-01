@@ -103,28 +103,41 @@ function main(config) {
     const regionGroups = [];
     const regionNames = [];
 
-    for (const region of regionConfigs) {
+    function createRegionGroup(region) {
         const matchedNodes = allNodeNames.filter(nodeName =>
             region.keywords.some(keyword =>
                 nodeName.toLowerCase().includes(keyword.toLowerCase())
             )
         );
 
+        // 原始配置中没有该地区节点时不创建代理组，避免引用不存在的出站
         if (matchedNodes.length === 0) {
-            continue;
+            return null;
         }
 
         const name = uniqueTag(region.name);
 
-        regionGroups.push({
-            type: "urltest",
-            tag: name,
-            outbounds: matchedNodes,
-            url: testUrl,
-            interval: interval
-        });
+        return {
+            name: name,
+            group: {
+                type: "urltest",
+                tag: name,
+                outbounds: matchedNodes,
+                url: testUrl,
+                interval: interval
+            }
+        };
+    }
 
-        regionNames.push(name);
+    for (const region of regionConfigs) {
+        const created = createRegionGroup(region);
+
+        if (!created) {
+            continue;
+        }
+
+        regionGroups.push(created.group);
+        regionNames.push(created.name);
     }
 
     // =========================

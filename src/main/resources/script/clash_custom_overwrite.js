@@ -48,6 +48,20 @@ function main(config) {
 
     const regionGroups = [];
     const regionNames = [];
+    const usedRegionNames = new Set(allNodeNames);
+
+    function uniqueRegionName(base) {
+        let name = base;
+        let index = 2;
+
+        while (usedRegionNames.has(name)) {
+            name = `${base} (${index})`;
+            index += 1;
+        }
+
+        usedRegionNames.add(name);
+        return name;
+    }
 
     for (const region of regionConfigs) {
         const matchedNodes = allNodeNames.filter(nodeName =>
@@ -56,19 +70,22 @@ function main(config) {
             )
         );
 
+        // 原始配置中没有该地区节点时不创建代理组，避免生成空组或引用不存在的组
         if (matchedNodes.length === 0) {
             continue;
         }
 
+        const name = uniqueRegionName(region.name);
+
         regionGroups.push({
-            name: region.name,
+            name: name,
             type: "url-test",
             proxies: matchedNodes,
             url: testUrl,
             interval: interval
         });
 
-        regionNames.push(region.name);
+        regionNames.push(name);
     }
 
     // =========================
@@ -91,10 +108,15 @@ function main(config) {
 
     const manualGroupName = "🎛️ 手动选择";
 
+    // 没有任何可用节点时回退到 DIRECT，避免生成空代理组导致配置校验失败
+    const nodeTargets = allNodeNames.length > 0
+        ? [...allNodeNames]
+        : ["DIRECT"];
+
     const manualGroup = {
         name: manualGroupName,
         type: "select",
-        proxies: [...allNodeNames]
+        proxies: [...nodeTargets]
     };
 
     // =========================
@@ -106,7 +128,7 @@ function main(config) {
     const autoGroup = {
         name: autoGroupName,
         type: "url-test",
-        proxies: [...allNodeNames],
+        proxies: [...nodeTargets],
         url: testUrl,
         interval: interval
     };
@@ -120,7 +142,7 @@ function main(config) {
     const fallbackGroup = {
         name: fallbackGroupName,
         type: "fallback",
-        proxies: [...allNodeNames],
+        proxies: [...nodeTargets],
         url: testUrl,
         interval: interval
     };
