@@ -628,7 +628,7 @@ function main(config) {
             server: dnsServerTags.local
         },
         {
-            domain_suffix: [".lan", ".local", ".home.arpa"],
+            domain_suffix: ["lan", "local", "home.arpa"],
             action: "route",
             server: dnsServerTags.local
         },
@@ -649,9 +649,9 @@ function main(config) {
         },
         {
             domain_suffix: [
-                ".stun.playstation.net",
-                ".turn.playstation.net",
-                ".sonyentertainmentnetwork.com"
+                "stun.playstation.net",
+                "turn.playstation.net",
+                "sonyentertainmentnetwork.com"
             ],
             action: "route",
             server: dnsServerTags.foreign
