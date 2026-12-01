@@ -573,8 +573,7 @@ function main(config) {
         {
             type: "udp",
             tag: dnsServerTags.bootstrap,
-            server: "223.5.5.5",
-            detour: directGroupName
+            server: "223.5.5.5"
         },
         {
             type: "https",
@@ -597,7 +596,6 @@ function main(config) {
             tag: dnsServerTags.cn,
             server: "dns.alidns.com",
             path: "/dns-query",
-            detour: directGroupName,
             domain_resolver: {server: dnsServerTags.bootstrap}
         },
         {
@@ -605,7 +603,6 @@ function main(config) {
             tag: dnsServerTags.cnBackup,
             server: "doh.pub",
             path: "/dns-query",
-            detour: directGroupName,
             domain_resolver: {server: dnsServerTags.bootstrap}
         },
         {
