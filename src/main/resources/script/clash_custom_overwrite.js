@@ -150,12 +150,12 @@ function main(config) {
     // =========================
 
     const commonProxies = [
+        proxyGroupName,
         directGroupName,
         manualGroupName,
         autoGroupName,
         fallbackGroupName,
         "REJECT",
-        proxyGroupName,
         ...regionNames
     ];
 

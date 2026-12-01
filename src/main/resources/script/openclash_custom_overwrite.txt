@@ -59,12 +59,12 @@ proxy-groups:
   - name: "🤖 AI"
     type: select
     proxies: &common-proxies
+      - "🚀 Proxy"
       - "➡️直连"
       - "🎛️ 手动选择"
       - "⚡ 自动选择"
       - "🔁 故障转移"
       - REJECT
-      - "🚀 Proxy"
       - "🇭🇰 香港"
       - "🇯🇵 日本"
       - "🇸🇬 新加坡"
