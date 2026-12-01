@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.zhongmingchun</groupId>
-    <artifactId>mycode</artifactId>
+    <artifactId>my-code</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>mycode</name>
-    <description>mycode</description>
+    <name>my-code</name>
+    <description>my-code</description>
     <url/>
     <licenses>
         <license/>
