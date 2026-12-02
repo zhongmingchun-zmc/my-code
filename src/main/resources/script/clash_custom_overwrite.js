@@ -444,6 +444,8 @@ function main(config) {
             : [];
 
     const fakeIpFilters = [
+        "+.internal",
+        "+.corp.kuaishou.com",
         "geosite:cn",
         "geosite:private",
         "geosite:playstation",
