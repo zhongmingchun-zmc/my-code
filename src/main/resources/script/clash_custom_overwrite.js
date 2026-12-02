@@ -364,6 +364,9 @@ function main(config) {
         "DOMAIN-SUFFIX,cdn77.org,☁️ CDN",
         "DOMAIN-SUFFIX,hwcdn.net,☁️ CDN",
 
+        // 快手内网办公域名
+        "DOMAIN-SUFFIX,corp.kuaishou.com,➡️直连",
+
         // 国外
         "GEOSITE,geolocation-!cn,🌐 国外",
 
