@@ -426,6 +426,7 @@ function main(config) {
     config.dns["nameserver-policy"] = {
         // 快手内网办公域名走指定DNS
         "+.corp.kuaishou.com":["172.22.233.199"],
+        "+.internal":["172.22.233.199"],
         // 国内域名直接走阿里DNS和公共DNS
         "geosite:cn": [
             "https://dns.alidns.com/dns-query",
@@ -443,6 +444,8 @@ function main(config) {
             : [];
 
     const fakeIpFilters = [
+        "+.internal",
+        "+.corp.kuaishou.com",
         "geosite:cn",
         "geosite:private",
         "geosite:playstation",
