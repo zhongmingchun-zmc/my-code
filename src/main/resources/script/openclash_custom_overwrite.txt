@@ -446,3 +446,13 @@ dns:
     - "+.local"
     - "+.home.arpa"
     - "localhost"
+
+
+# ==========================================
+# 7. 地区代理组存在性处理
+# 原始配置没有某地区节点时，删除该地区组及其所有引用；
+# 使用 proxy-providers 的配置无法在覆写阶段拿到节点，保留给内核按 filter 运行时判断。
+# ==========================================
+
+[Overwrite]
+ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then regions = '🇭🇰 香港,香港|HK|Hong Kong;🇯🇵 日本,日本|JP|Japan;🇸🇬 新加坡,新加坡|SG|Singapore;🇹🇼 台湾,台湾|TW|Taiwan;🇺🇸 美国,美国|US|United States;🇬🇧 英国,英国|UK|United Kingdom|London'.split(';'); Value['proxy-groups'] = Value['proxy-groups'].reject { |g| g.is_a?(Hash) && regions.any? { |r| r.split(',')[0] == g['name'] && !((Value['proxies'].is_a?(Array) && Value['proxies'].any? { |p| p.is_a?(Hash) && (p['name'] || '').downcase.match?(r.split(',')[1].downcase) }) || (Value['proxy-providers'].is_a?(Hash) && !Value['proxy-providers'].empty?)) } }; Value['proxy-groups'].each { |g| if g.is_a?(Hash) && g['proxies'].is_a?(Array) then g['proxies'] = g['proxies'].reject { |p| regions.any? { |r| r.split(',')[0] == p && !Value['proxy-groups'].any? { |x| x.is_a?(Hash) && x['name'] == r.split(',')[0] } } } end } end"
