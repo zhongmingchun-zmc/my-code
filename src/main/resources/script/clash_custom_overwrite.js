@@ -1,23 +1,29 @@
 
 function main(config) {
+    if (!config || typeof config !== "object") {
+        return config;
+    }
+
     // =========================
     // 1. 基础配置
     // =========================
-
-    const nodes = Array.isArray(config.proxies) ? config.proxies : [];
-
-    const allNodeNames = [...new Set(
-        nodes
-            .map(node => node && node.name)
-            .filter(Boolean)
-    )];
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const directTestUrl = "https://www.baidu.com";
     const interval = 180;
 
     // =========================
-    // 2. 创建地区代理组
+    // 2. 代理组名称
+    // =========================
+
+    const proxyGroupName = "🚀 Proxy";
+    const directGroupName = "➡️直连";
+    const manualGroupName = "🎛️ 手动选择";
+    const autoGroupName = "⚡ 自动选择";
+    const fallbackGroupName = "🔁 故障转移";
+
+    // =========================
+    // 3. 地区配置
     // =========================
 
     const regionConfigs = [
@@ -47,145 +53,8 @@ function main(config) {
         }
     ];
 
-    const regionGroups = [];
-    const regionNames = [];
-
-    // 只记录脚本创建的地区代理组名称
-    const usedRegionNames = new Set();
-
-    function uniqueRegionName(base) {
-        let name = base;
-        let index = 2;
-
-        while (usedRegionNames.has(name)) {
-            name = `${base} (${index})`;
-            index += 1;
-        }
-
-        usedRegionNames.add(name);
-        return name;
-    }
-
-    for (const region of regionConfigs) {
-        const matchedNodes = allNodeNames.filter(nodeName =>
-            region.keywords.some(keyword =>
-                nodeName.toLowerCase().includes(keyword.toLowerCase())
-            )
-        );
-
-        // 原始配置中没有该地区节点时不创建代理组
-        if (matchedNodes.length === 0) {
-            continue;
-        }
-
-        const name = uniqueRegionName(region.name);
-
-        regionGroups.push({
-            name: name,
-            type: "url-test",
-            proxies: matchedNodes,
-            url: testUrl,
-            interval: interval
-        });
-
-        regionNames.push(name);
-    }
-
     // =========================
-    // 3. 创建直连组
-    // =========================
-
-    const directGroupName = "➡️直连";
-
-    const directGroup = {
-        name: directGroupName,
-        type: "url-test",
-        proxies: ["DIRECT"],
-        url: directTestUrl,
-        interval: interval
-    };
-
-    // =========================
-    // 4. 创建手动选择组
-    // =========================
-
-    const manualGroupName = "🎛️ 手动选择";
-
-    // 没有任何可用节点时回退到 DIRECT
-    const nodeTargets = allNodeNames.length > 0
-        ? [...allNodeNames]
-        : ["DIRECT"];
-
-    const manualGroup = {
-        name: manualGroupName,
-        type: "select",
-        proxies: [...nodeTargets]
-    };
-
-    // =========================
-    // 5. 创建自动选择组
-    // =========================
-
-    const autoGroupName = "⚡ 自动选择";
-
-    const autoGroup = {
-        name: autoGroupName,
-        type: "url-test",
-        proxies: [...nodeTargets],
-        url: testUrl,
-        interval: interval
-    };
-
-    // =========================
-    // 6. 创建故障转移组
-    // =========================
-
-    const fallbackGroupName = "🔁 故障转移";
-
-    const fallbackGroup = {
-        name: fallbackGroupName,
-        type: "fallback",
-        proxies: [...nodeTargets],
-        url: testUrl,
-        interval: interval
-    };
-
-    // =========================
-    // 7. 创建 Proxy 主选择组
-    // =========================
-
-    const proxyGroupName = "🚀 Proxy";
-
-    const proxyGroup = {
-        name: proxyGroupName,
-        type: "select",
-        proxies: [
-            directGroupName,
-            manualGroupName,
-            autoGroupName,
-            fallbackGroupName,
-            "REJECT",
-            ...regionNames
-        ],
-        "default-selected": autoGroupName
-    };
-
-    // =========================
-    // 8. 公共代理选项
-    // =========================
-
-    const commonProxies = [
-        proxyGroupName,
-        directGroupName,
-        manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
-        "REJECT",
-        ...regionNames
-    ];
-
-    // =========================
-    // 9. 创建服务分流代理组
+    // 4. 服务分流代理组配置
     // =========================
 
     const serviceGroupConfigs = [
@@ -214,6 +83,189 @@ function main(config) {
         {name: "🐟 漏网之鱼", defaultSelected: proxyGroupName}
     ];
 
+    // 脚本会创建的全部代理组名称，以及 Clash 内置出站名称。
+    // Clash 中节点和代理组/内置出站不能重名，重名会报 duplicate name / ProxyGroup loop，
+    // 所以先把这些名称占位，再用它来处理节点重名。
+    const reservedGroupNames = new Set([
+        proxyGroupName,
+        directGroupName,
+        manualGroupName,
+        autoGroupName,
+        fallbackGroupName,
+        "DIRECT",
+        "REJECT",
+        "REJECT-DROP",
+        "PASS",
+        "COMPATIBLE",
+        ...serviceGroupConfigs.map(item => item.name),
+        ...regionConfigs.map(region => region.name)
+    ]);
+
+    // =========================
+    // 5. 节点去重与重命名
+    // =========================
+
+    const sourceProxies = Array.isArray(config.proxies) ? config.proxies : [];
+    const usedNodeNames = new Set();
+    const normalizedProxies = [];
+    const allNodeNames = [];
+
+    function uniqueNodeName(base) {
+        let name = base;
+        let index = 2;
+
+        while (usedNodeNames.has(name)) {
+            name = `${base} (${index})`;
+            index += 1;
+        }
+
+        usedNodeNames.add(name);
+        return name;
+    }
+
+    for (const proxy of sourceProxies) {
+        if (!proxy || typeof proxy !== "object") {
+            continue;
+        }
+
+        const name = typeof proxy.name === "string" ? proxy.name : "";
+
+        if (!name.trim()) {
+            continue;
+        }
+
+        // 节点与组/内置出站重名时给节点加后缀，保证组名保持原始命名（不再出现 "英国 (2)"）
+        const nameWithSuffix = reservedGroupNames.has(name) ? `${name} (节点)` : name;
+        const finalName = uniqueNodeName(nameWithSuffix);
+
+        if (finalName !== name) {
+            proxy.name = finalName;
+        }
+
+        normalizedProxies.push(proxy);
+        allNodeNames.push(finalName);
+    }
+
+    // 订阅里可能有重名节点，Clash 会报 "duplicate name"，这里统一去重
+    config.proxies = normalizedProxies;
+
+    // =========================
+    // 6. 创建地区代理组
+    // =========================
+
+    const regionGroups = [];
+    const regionNames = [];
+
+    for (const region of regionConfigs) {
+        const matchedNodes = allNodeNames.filter(nodeName =>
+            region.keywords.some(keyword =>
+                nodeName.toLowerCase().includes(keyword.toLowerCase())
+            )
+        );
+
+        // 原始配置中没有该地区节点时不创建代理组
+        if (matchedNodes.length === 0) {
+            continue;
+        }
+
+        regionGroups.push({
+            name: region.name,
+            type: "url-test",
+            proxies: matchedNodes,
+            url: testUrl,
+            interval: interval
+        });
+
+        regionNames.push(region.name);
+    }
+
+    // =========================
+    // 7. 创建直连组
+    // =========================
+
+    const directGroup = {
+        name: directGroupName,
+        type: "url-test",
+        proxies: ["DIRECT"],
+        url: directTestUrl,
+        interval: interval
+    };
+
+    // =========================
+    // 8. 创建手动选择组
+    // =========================
+
+    // 没有任何可用节点时回退到 DIRECT
+    const nodeTargets = allNodeNames.length > 0
+        ? [...allNodeNames]
+        : ["DIRECT"];
+
+    const manualGroup = {
+        name: manualGroupName,
+        type: "select",
+        proxies: [...nodeTargets]
+    };
+
+    // =========================
+    // 9. 创建自动选择组
+    // =========================
+
+    const autoGroup = {
+        name: autoGroupName,
+        type: "url-test",
+        proxies: [...nodeTargets],
+        url: testUrl,
+        interval: interval
+    };
+
+    // =========================
+    // 10. 创建故障转移组
+    // =========================
+
+    const fallbackGroup = {
+        name: fallbackGroupName,
+        type: "fallback",
+        proxies: [...nodeTargets],
+        url: testUrl,
+        interval: interval
+    };
+
+    // =========================
+    // 11. 创建 Proxy 主选择组
+    // =========================
+
+    const proxyGroup = {
+        name: proxyGroupName,
+        type: "select",
+        proxies: [
+            directGroupName,
+            manualGroupName,
+            autoGroupName,
+            fallbackGroupName,
+            "REJECT",
+            ...regionNames
+        ],
+        "default-selected": autoGroupName
+    };
+
+    // =========================
+    // 12. 公共代理选项
+    // =========================
+
+    const commonProxies = [
+        proxyGroupName,
+        directGroupName,
+        manualGroupName,
+        autoGroupName,
+        fallbackGroupName,
+        "REJECT",
+        ...regionNames
+    ];
+
+    // =========================
+    // 13. 创建服务分流代理组
+    // =========================
+
     const serviceGroups = serviceGroupConfigs.map(item => ({
         name: item.name,
         type: "select",
@@ -222,7 +274,7 @@ function main(config) {
     }));
 
     // =========================
-    // 10. 整体替换原始代理组
+    // 14. 整体替换原始代理组
     // =========================
 
     config["proxy-groups"] = [
@@ -236,7 +288,7 @@ function main(config) {
     ];
 
     // =========================
-    // 11. 全量替换分流规则
+    // 15. 全量替换分流规则
     // =========================
 
     config.rules = [
@@ -405,7 +457,7 @@ function main(config) {
     ];
 
     // =========================
-    // 12. DNS 配置
+    // 16. DNS 配置
     // =========================
 
     config.dns = config.dns || {};
