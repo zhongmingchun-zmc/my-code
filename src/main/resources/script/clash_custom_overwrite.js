@@ -1,3 +1,4 @@
+
 function main(config) {
     // =========================
     // 1. 基础配置
@@ -48,20 +49,22 @@ function main(config) {
 
     const regionGroups = [];
     const regionNames = [];
-// 只记录脚本创建的地区代理组名称，不与原始节点名称冲突
+
+    // 只记录脚本创建的地区代理组名称
     const usedRegionNames = new Set();
 
     function uniqueRegionName(base) {
         let name = base;
         let index = 2;
-    
+
         while (usedRegionNames.has(name)) {
             name = `${base} (${index})`;
             index += 1;
         }
-            usedRegionNames.add(name);
-            return name;
-        }
+
+        usedRegionNames.add(name);
+        return name;
+    }
 
     for (const region of regionConfigs) {
         const matchedNodes = allNodeNames.filter(nodeName =>
@@ -70,7 +73,7 @@ function main(config) {
             )
         );
 
-        // 原始配置中没有该地区节点时不创建代理组，避免生成空组或引用不存在的组
+        // 原始配置中没有该地区节点时不创建代理组
         if (matchedNodes.length === 0) {
             continue;
         }
@@ -108,7 +111,7 @@ function main(config) {
 
     const manualGroupName = "🎛️ 手动选择";
 
-    // 没有任何可用节点时回退到 DIRECT，避免生成空代理组导致配置校验失败
+    // 没有任何可用节点时回退到 DIRECT
     const nodeTargets = allNodeNames.length > 0
         ? [...allNodeNames]
         : ["DIRECT"];
@@ -182,7 +185,7 @@ function main(config) {
     ];
 
     // =========================
-    // 9. 创建服务分流代理组（含 SpeedTest、国内、国外及兜底）
+    // 9. 创建服务分流代理组
     // =========================
 
     const serviceGroupConfigs = [
@@ -325,7 +328,8 @@ function main(config) {
 
         // PlayStation 连通性测试 -> 直连
         "DOMAIN,ena.net.playstation.net,🕹️ PlayStation-基础服务",
-        // PlayStation NAT类型检测(fake-ip-filter要排除此域名) -> 直连
+
+        // PlayStation NAT类型检测 -> 直连
         "DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation-基础服务",
 
         // PlayStation
