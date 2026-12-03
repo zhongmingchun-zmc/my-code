@@ -568,6 +568,23 @@ function main(config) {
         ? config.dns
         : {};
 
+    // 判断原始配置是否使用 fake-ip：sing-box 1.12+ 使用 fakeip DNS server，
+    // 旧版本使用 dns.fakeip.enabled。只有原始配置本身是 fake-ip 时才覆写相关配置。
+    const originalDnsServers = Array.isArray(dns.servers)
+        ? dns.servers
+        : [];
+    const usesFakeIp =
+        originalDnsServers.some(server =>
+            server && typeof server === "object" &&
+            String(server.type || "").toLowerCase() === "fakeip"
+        ) ||
+        (dns.fakeip && typeof dns.fakeip === "object" && dns.fakeip.enabled === true);
+
+    // 旧版 dns.fakeip 在 sing-box 1.14 中已被移除，使用新的 fakeip server 时一并清理
+    if (usesFakeIp && dns.fakeip) {
+        delete dns.fakeip;
+    }
+
     const dnsServerTags = {
         local: "dns-local",
         bootstrap: "dns-bootstrap",
@@ -578,7 +595,7 @@ function main(config) {
         fakeip: "dns-fakeip"
     };
 
-    dns.servers = [
+    const dnsServers = [
         {
             type: "local",
             tag: dnsServerTags.local
@@ -618,15 +635,21 @@ function main(config) {
             path: "/dns-query",
             domain_resolver: {server: dnsServerTags.bootstrap}
         },
-        {
+    ];
+
+    // 仅当原始配置本身就是 fake-ip 模式时才启用 fakeip 服务器
+    if (usesFakeIp) {
+        dnsServers.push({
             type: "fakeip",
             tag: dnsServerTags.fakeip,
             inet4_range: "198.18.0.0/15"
-        }
-    ];
+        });
+    }
 
-    // Fake-IP 黑名单模式：命中以下规则的域名使用真实 DNS，其余 A/AAAA 查询返回 Fake-IP
-    dns.rules = [
+    dns.servers = dnsServers;
+
+    // 命中以下规则的域名使用真实 DNS；仅 fake-ip 模式下其余 A/AAAA 查询返回 Fake-IP
+    const dnsRules = [
         {
             preferred_by: [dnsServerTags.local],
             action: "route",
@@ -675,12 +698,17 @@ function main(config) {
             action: "route",
             server: dnsServerTags.foreign
         },
-        {
+    ];
+
+    if (usesFakeIp) {
+        dnsRules.push({
             query_type: ["A", "AAAA"],
             action: "route",
             server: dnsServerTags.fakeip
-        }
-    ];
+        });
+    }
+
+    dns.rules = dnsRules;
     dns.final = dnsServerTags.foreign;
     config.dns = dns;
 
