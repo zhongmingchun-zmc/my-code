@@ -1,0 +1,219 @@
+
+
+[YAML]
+
+# ==========================================
+# 老狗机场专用 OpenClash 覆写模块
+# 分流规则和 DNS 复用 mihomo_openclash_overwrite.txt；
+# 代理组在 Overwrite 段中根据订阅节点动态生成：
+#   国旗[档位][住宅]地区，如 🇺🇸[精品]美国、🇺🇸[经济][住宅]美国
+# 地区顺序：香港、日本、新加坡、美国、台湾优先，其余按节点出现顺序
+# 同地区档位顺序：精品 -> 精品住宅 -> 优选 -> 优选住宅 -> 经济 -> 经济住宅
+# ==========================================
+
+rules:
+
+  # 私有网络域名
+  - GEOSITE,private,DIRECT
+
+  # AI
+  - GEOSITE,category-ai-!cn,🤖 AI
+
+  # YouTube
+  - GEOSITE,youtube,▶️ YouTube
+
+  # TikTok
+  - GEOSITE,tiktok,🎵 TikTok
+
+  # Netflix
+  - GEOSITE,netflix,🎬 Netflix
+  - GEOIP,netflix,🎬 Netflix,no-resolve
+
+  # Google
+  - GEOSITE,google,🔎 Google
+  - GEOIP,google,🔎 Google,no-resolve
+
+  # GitHub
+  - GEOSITE,github,🐙 GitHub
+
+  # Apple 基础服务
+  - DOMAIN-SUFFIX,push.apple.com,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,push-apple.com,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,apple.com.cn,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,icloud-content.com.cn,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,icloud.net.cn,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,time.apple.com,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,time-macos.apple.com,🍎 Apple-基础服务
+  - DOMAIN-KEYWORD,iosapps,🍎 Apple-基础服务
+
+  # Apple
+  - DOMAIN-KEYWORD,apple,🍎 Apple
+
+  # Microsoft
+  - GEOSITE,microsoft,💻 Microsoft
+
+  # Telegram
+  - GEOSITE,telegram,✈️ Telegram
+  - GEOIP,telegram,✈️ Telegram,no-resolve
+  - IP-CIDR,91.105.192.0/23,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.4.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.8.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.12.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.16.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.20.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.56.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,149.154.160.0/20,✈️ Telegram,no-resolve
+  - IP-CIDR,185.76.151.0/24,✈️ Telegram,no-resolve
+
+  - IP-CIDR6,2001:67c:4e8::/48,✈️ Telegram,no-resolve
+  - IP-CIDR6,2001:b28:f23c::/48,✈️ Telegram,no-resolve
+  - IP-CIDR6,2001:b28:f23d::/48,✈️ Telegram,no-resolve
+  - IP-CIDR6,2001:b28:f23f::/48,✈️ Telegram,no-resolve
+  - IP-CIDR6,2a0a:f280::/32,✈️ Telegram,no-resolve
+
+  # Twitter / X
+  - GEOSITE,twitter,🐦 Twitter
+  - GEOIP,twitter,🐦 Twitter,no-resolve
+
+  # Meta（Facebook / Instagram / WhatsApp / Threads）
+  - GEOSITE,meta,📘 Meta
+  - GEOIP,facebook,📘 Meta,no-resolve
+
+  # Steam 基础服务
+  - DOMAIN,steamcdn-a.akamaihd.net,🎮 Steam-基础服务
+  - DOMAIN-SUFFIX,steamcontent.com,🎮 Steam-基础服务
+  - DOMAIN-SUFFIX,steamserver.net,🎮 Steam-基础服务
+  - DOMAIN-SUFFIX,oss-accelerate.aliyuncs.com,🎮 Steam-基础服务
+
+  # Steam
+  - DOMAIN-KEYWORD,steam,🎮 Steam
+
+  # Ubisoft 商城
+  - DOMAIN,store.ubi.com,🛍️ Ubisoft-商城
+  - DOMAIN,store.ubisoft.com,🛍️ Ubisoft-商城
+  - DOMAIN,store-sessions.ecom.ubi.com,🛍️ Ubisoft-商城
+  - DOMAIN-KEYWORD,uplay-savegames,🛍️ Ubisoft-商城
+
+  # Ubisoft
+  - DOMAIN-KEYWORD,ubi,🎮 Ubisoft
+  - DOMAIN-KEYWORD,ubisoft,🎮 Ubisoft
+
+  # PlayStation 连通性测试 -> 直连
+  - DOMAIN,ena.net.playstation.net,🕹️ PlayStation-基础服务
+  # PlayStation NAT类型检测(fake-ip-filter要排除此域名) -> 直连
+  - DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation-基础服务
+
+  # PlayStation
+  - DOMAIN-KEYWORD,playstation,🕹️ PlayStation
+
+  # SpeedTest
+  - GEOSITE,speedtest,⏱️ SpeedTest
+  - DOMAIN-KEYWORD,speedtest,⏱️ SpeedTest
+
+  # DNS 泄露检测网站
+  - DOMAIN-SUFFIX,browserleaks.com,🌐 国外
+  - DOMAIN-SUFFIX,browserleaks.org,🌐 国外
+  - DOMAIN-KEYWORD,browserleaks,🌐 国外
+  - DOMAIN-SUFFIX,dnsleaktest.com,🌐 国外
+  - DOMAIN-SUFFIX,dnsleak.com,🌐 国外
+  - DOMAIN-SUFFIX,ipleak.net,🌐 国外
+  - DOMAIN-SUFFIX,whoer.net,🌐 国外
+  - DOMAIN-SUFFIX,dnscheck.tools,🌐 国外
+
+  # 国际 IP 检测网站
+  - DOMAIN-SUFFIX,ip.sb,🌐 国外
+  - DOMAIN-SUFFIX,ipwho.is,🌐 国外
+  - DOMAIN-SUFFIX,ipapi.is,🌐 国外
+
+  # 国外 CDN
+  - DOMAIN-SUFFIX,akamai.net,☁️ CDN
+  - DOMAIN-SUFFIX,akamaihd.net,☁️ CDN
+  - DOMAIN-SUFFIX,akamaized.net,☁️ CDN
+  - DOMAIN-SUFFIX,akamaiedge.net,☁️ CDN
+  - DOMAIN-SUFFIX,edgekey.net,☁️ CDN
+  - DOMAIN-SUFFIX,edgesuite.net,☁️ CDN
+  - DOMAIN-SUFFIX,cloudflare.com,☁️ CDN
+  - DOMAIN-SUFFIX,cloudflare.net,☁️ CDN
+  - DOMAIN-SUFFIX,cloudfront.net,☁️ CDN
+  - DOMAIN-SUFFIX,fastly.net,☁️ CDN
+  - DOMAIN-SUFFIX,fastlylb.net,☁️ CDN
+  - DOMAIN-SUFFIX,jsdelivr.net,☁️ CDN
+  - DOMAIN-SUFFIX,unpkg.com,☁️ CDN
+  - DOMAIN-SUFFIX,bunnycdn.com,☁️ CDN
+  - DOMAIN-SUFFIX,bunny.net,☁️ CDN
+  - DOMAIN-SUFFIX,b-cdn.net,☁️ CDN
+  - DOMAIN-SUFFIX,azureedge.net,☁️ CDN
+  - DOMAIN-SUFFIX,msecnd.net,☁️ CDN
+  - DOMAIN-SUFFIX,cloudinary.com,☁️ CDN
+  - DOMAIN-SUFFIX,imgix.net,☁️ CDN
+  - DOMAIN-SUFFIX,kxcdn.com,☁️ CDN
+  - DOMAIN-SUFFIX,stackpathdns.com,☁️ CDN
+  - DOMAIN-SUFFIX,stackpathcdn.com,☁️ CDN
+  - DOMAIN-SUFFIX,bootstrapcdn.com,☁️ CDN
+  - DOMAIN-SUFFIX,incapsula.com,☁️ CDN
+  - DOMAIN-SUFFIX,impervadns.net,☁️ CDN
+  - DOMAIN-SUFFIX,sucuri.net,☁️ CDN
+  - DOMAIN-SUFFIX,netlify.app,☁️ CDN
+  - DOMAIN-SUFFIX,netlify.com,☁️ CDN
+  - DOMAIN-SUFFIX,vercel.app,☁️ CDN
+  - DOMAIN-SUFFIX,vercel.com,☁️ CDN
+  - DOMAIN-SUFFIX,now.sh,☁️ CDN
+  - DOMAIN-SUFFIX,cdn77.org,☁️ CDN
+  - DOMAIN-SUFFIX,hwcdn.net,☁️ CDN
+
+  # 国外
+  - GEOSITE,geolocation-!cn,🌐 国外
+
+  # 国内
+  - GEOSITE,cn,🇨🇳 国内
+  - GEOIP,CN,🇨🇳 国内,no-resolve
+
+  # 最终兜底
+  - MATCH,🐟 漏网之鱼
+
+
+# ==========================================
+# 6. DNS 配置
+# dns 使用递归合并，保留未列出的字段
+# ==========================================
+
+dns:
+  respect-rules: true
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+
+  proxy-server-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+
+  nameserver:
+    - "https://dns.google/dns-query"
+    - "https://cloudflare-dns.com/dns-query"
+
+  nameserver-policy:
+    "geosite:cn":
+      - "https://dns.alidns.com/dns-query"
+      - "https://doh.pub/dns-query"
+
+  # fake-ip 相关配置（fake-ip-filter-mode / fake-ip-filter）由下方
+  # 覆写段动态判断：仅当原始 dns.enhanced-mode 为 fake-ip
+  # （或未设置，mihomo 默认 fake-ip）时才写入，非 fake-ip 模式不覆写。
+
+
+# ==========================================
+# 7. 地区代理组存在性处理
+# 原始配置没有某地区节点时，删除该地区组及其所有引用；
+# 使用 proxy-providers 的配置无法在覆写阶段拿到节点，保留给内核按 filter 运行时判断。
+# ==========================================
+
+
+# ==========================================
+# 代理组：由 Overwrite 段动态生成
+# ==========================================
+
+[Overwrite]
+ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'] then;parts = nil; tags = nil; tail = nil; region = nil; tier = nil; res = nil; key = nil; keys = nil; kp = nil; flag = nil; label = nil; gname = nil; sp = nil; dv = nil;tier_order = '精品,优选,经济'.split(',');region_priority = '香港,日本,新加坡,美国,台湾'.split(',');flags = Hash['香港','🇭🇰','澳门','🇲🇴','台湾','🇹🇼','日本','🇯🇵','韩国','🇰🇷','新加坡','🇸🇬','马来西亚','🇲🇾','泰国','🇹🇭','越南','🇻🇳','菲律宾','🇵🇭','印度尼西亚','🇮🇩','印尼','🇮🇩','印度','🇮🇳','柬埔寨','🇰🇭','蒙古','🇲🇳','哈萨克斯坦','🇰🇿','美国','🇺🇸','加拿大','🇨🇦','墨西哥','🇲🇽','巴西','🇧🇷','阿根廷','🇦🇷','智利','🇨🇱','哥伦比亚','🇨🇴','秘鲁','🇵🇪','英国','🇬🇧','爱尔兰','🇮🇪','法国','🇫🇷','德国','🇩🇪','荷兰','🇳🇱','比利时','🇧🇪','瑞士','🇨🇭','奥地利','🇦🇹','瑞典','🇸🇪','挪威','🇳🇴','芬兰','🇫🇮','丹麦','🇩🇰','波兰','🇵🇱','捷克','🇨🇿','匈牙利','🇭🇺','罗马尼亚','🇷🇴','希腊','🇬🇷','意大利','🇮🇹','西班牙','🇪🇸','葡萄牙','🇵🇹','俄罗斯','🇷🇺','乌克兰','🇺🇦','土耳其','🇹🇷','以色列','🇮🇱','阿联酋','🇦🇪','迪拜','🇦🇪','沙特','🇸🇦','卡塔尔','🇶🇦','科威特','🇰🇼','南非','🇿🇦','埃及','🇪🇬','澳大利亚','🇦🇺','澳洲','🇦🇺','新西兰','🇳🇿','中国','🇨🇳','大陆','🇨🇳'];node_names = ''.split(',');if Value['proxies'].is_a?(Array) then;Value['proxies'].each do |p|;if p.is_a?(Hash) && p['name'].is_a?(String) then node_names.push(p['name']) end;end;end;region_order = ''.split(',');real_nodes = ''.split(',');buckets = {};node_names.each do |n|;parts = n.split(']');tags = parts.select{|x| x.start_with?('[')}.map{|x| x.slice(1, x.length - 1)};tail = parts.select{|x| not x.start_with?('[')};if tags.length > 0 && tail.length > 0 then;region = tail[0].split('-')[0];if region then;region = region.strip;if region.length > 0 then;tier = tags[0];res = '0';if tags.include?('住宅') then res = '1' end;key = region + '~' + tier + '~' + res;if not buckets[key] then buckets[key] = ''.split(',') end;buckets[key].push(n);real_nodes.push(n);if not region_order.include?(region) then region_order.push(region) end;end;end;end;end;region_names = ''.split(',');region_groups = ''.split(',');ordered = region_order.sort_by{|r| (region_priority.index(r) || 99) * 1000 + region_order.index(r)};ordered.each do |r|;keys = buckets.keys.select{|k| k.split('~')[0] == r};keys = keys.sort_by{|k| kp = k.split('~'); tier_order.index(kp[1]) * 10 + kp[2].to_i};keys.each do |k|;kp = k.split('~');tier = kp[1];res = kp[2];flag = flags[r];if flag.nil? then flag = '🏳️' end;label = '';if res == '1' then label = '[住宅]' end;gname = flag + '[' + tier + ']' + label + r;region_names.push(gname);region_groups.push(Hash['name',gname,'type','url-test','proxies',buckets[k],'url','https://www.gstatic.com/generate_204','interval',180]);end;end;targets = real_nodes;if targets.length == 0 then targets = 'DIRECT'.split(',') end;common = ''.split(',');common.push('🚀 Proxy');common.push('➡️直连');common.push('🎛️ 手动选择');common.push('⚡ 自动选择');common.push('🔁 故障转移');common.push('REJECT');region_names.each do |r| common.push(r) end;proxy_targets = ''.split(',');proxy_targets.push('➡️直连');proxy_targets.push('🎛️ 手动选择');proxy_targets.push('⚡ 自动选择');proxy_targets.push('🔁 故障转移');proxy_targets.push('REJECT');region_names.each do |r| proxy_targets.push(r) end;result = ''.split(',');result.push(Hash['name','🚀 Proxy','type','select','proxies',proxy_targets,'default-selected','⚡ 自动选择']);result.push(Hash['name','➡️直连','type','url-test','proxies','DIRECT'.split(','),'url','https://www.baidu.com','interval',180]);result.push(Hash['name','🎛️ 手动选择','type','select','proxies',targets]);result.push(Hash['name','⚡ 自动选择','type','url-test','proxies',targets,'url','https://www.gstatic.com/generate_204','interval',180]);result.push(Hash['name','🔁 故障转移','type','fallback','proxies',targets,'url','https://www.gstatic.com/generate_204','interval',180]);svc = '🤖 AI|P,▶️ YouTube|P,🎵 TikTok|P,🎬 Netflix|P,🔎 Google|P,🐙 GitHub|P,🍎 Apple-基础服务|D,🍎 Apple|P,💻 Microsoft|P,✈️ Telegram|P,🐦 Twitter|P,📘 Meta|P,🎮 Steam-基础服务|D,🎮 Steam|P,🛍️ Ubisoft-商城|P,🎮 Ubisoft|D,🕹️ PlayStation-基础服务|P,🕹️ PlayStation|P,⏱️ SpeedTest|D,☁️ CDN|P,🌐 国外|P,🇨🇳 国内|D,🐟 漏网之鱼|P'.split(',');svc.each do |s|;sp = s.split('|');dv = '🚀 Proxy';if sp[1] == 'D' then dv = '➡️直连' end;result.push(Hash['name',sp[0],'type','select','proxies',common,'default-selected',dv]);end;region_groups.each do |g| result.push(g) end;Value['proxy-groups'] = result;end"
+ruby_edit "$CONFIG_FILE" "['dns']" "if Value['dns'].is_a?(Hash) then m = Value['dns']['enhanced-mode']; if m.nil? || m.to_s.strip.downcase == 'fake-ip' then Value['dns']['fake-ip-filter-mode'] = 'blacklist'; if not Value['dns']['fake-ip-filter'].is_a?(Array) then Value['dns']['fake-ip-filter'] = [] end; ['geosite:cn','geosite:private','geosite:playstation','+.stun.playstation.net','+.turn.playstation.net','+.sonyentertainmentnetwork.com','+.lan','+.local','+.home.arpa','localhost','*.msftncsi.com','*.msftconnecttest.com'].each do |f| if not Value['dns']['fake-ip-filter'].include?(f) then Value['dns']['fake-ip-filter'].push(f) end end end; Value['dns'] end"
