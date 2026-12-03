@@ -48,20 +48,20 @@ function main(config) {
 
     const regionGroups = [];
     const regionNames = [];
-    const usedRegionNames = new Set(allNodeNames);
+// 只记录脚本创建的地区代理组名称，不与原始节点名称冲突
+    const usedRegionNames = new Set();
 
     function uniqueRegionName(base) {
         let name = base;
         let index = 2;
-
+    
         while (usedRegionNames.has(name)) {
             name = `${base} (${index})`;
             index += 1;
         }
-
-        usedRegionNames.add(name);
-        return name;
-    }
+            usedRegionNames.add(name);
+            return name;
+        }
 
     for (const region of regionConfigs) {
         const matchedNodes = allNodeNames.filter(nodeName =>
