@@ -1,0 +1,449 @@
+
+[YAML]
+
+# ==========================================
+# 1. 代理组
+# 整体替换原有 proxy-groups
+# ==========================================
+
+proxy-groups:
+
+  # 主代理选择组
+  - name: "🚀 Proxy"
+    type: select
+    proxies:
+      - "➡️直连"
+      - "🎛️ 手动选择"
+      - "⚡ 自动选择"
+      - "🔁 故障转移"
+      - REJECT
+      - "🇭🇰 香港"
+      - "🇯🇵 日本"
+      - "🇸🇬 新加坡"
+      - "🇹🇼 台湾"
+      - "🇺🇸 美国"
+      - "🇬🇧 英国"
+    default-selected: "⚡ 自动选择"
+
+  # 直连组（在此定义全局测速间隔，后续组通过 *interval_value 引用）
+  - name: "➡️直连"
+    type: url-test
+    proxies:
+      - DIRECT
+    url: "https://www.baidu.com"
+    interval: &interval_value 180
+
+  # 手动选择
+  - name: "🎛️ 手动选择"
+    type: select
+    include-all: true
+
+  # 自动选择
+  - name: "⚡ 自动选择"
+    type: url-test
+    include-all: true
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+
+  # 故障转移
+  - name: "🔁 故障转移"
+    type: fallback
+    include-all: true
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+
+  # ==========================================
+  # 2. 服务分流代理组
+  # ==========================================
+
+  - name: "🤖 AI"
+    type: select
+    proxies: &common-proxies
+      - "🚀 Proxy"
+      - "➡️直连"
+      - "🎛️ 手动选择"
+      - "⚡ 自动选择"
+      - "🔁 故障转移"
+      - REJECT
+      - "🇭🇰 香港"
+      - "🇯🇵 日本"
+      - "🇸🇬 新加坡"
+      - "🇹🇼 台湾"
+      - "🇺🇸 美国"
+      - "🇬🇧 英国"
+    default-selected: "🚀 Proxy"
+
+  - name: "▶️ YouTube"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🎵 TikTok"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🎬 Netflix"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🔎 Google"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🐙 GitHub"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🍎 Apple-基础服务"
+    type: select
+    proxies: *common-proxies
+    default-selected: "➡️直连"
+
+  - name: "🍎 Apple"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "💻 Microsoft"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "✈️ Telegram"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🐦 Twitter"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "📘 Meta"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🎮 Steam-基础服务"
+    type: select
+    proxies: *common-proxies
+    default-selected: "➡️直连"
+
+  - name: "🎮 Steam"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🛍️ Ubisoft-商城"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🎮 Ubisoft"
+    type: select
+    proxies: *common-proxies
+    default-selected: "➡️直连"
+
+  - name: "🕹️ PlayStation-基础服务"
+    type: select
+    proxies: *common-proxies
+    default-selected: "➡️直连"
+
+  - name: "🕹️ PlayStation"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  # ==========================================
+  # 3. 国内、国外及兜底代理组
+  # ==========================================
+
+  - name: "⏱️ SpeedTest"
+    type: select
+    proxies: *common-proxies
+    default-selected: "➡️直连"
+
+  - name: "☁️ CDN"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🌐 国外"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
+  - name: "🇨🇳 国内"
+    type: select
+    proxies: *common-proxies
+    default-selected: "➡️直连"
+
+  - name: "🐟 漏网之鱼"
+    type: select
+    proxies: *common-proxies
+    default-selected: "➡️直连"
+
+  # ==========================================
+  # 4. 地区代理组
+  # include-all + filter 动态匹配节点
+  # ==========================================
+
+  - name: "🇭🇰 香港"
+    type: url-test
+    include-all: true
+    filter: '(?i)香港|HK|Hong Kong'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇯🇵 日本"
+    type: url-test
+    include-all: true
+    filter: '(?i)日本|JP|Japan'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇸🇬 新加坡"
+    type: url-test
+    include-all: true
+    filter: '(?i)新加坡|SG|Singapore'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇹🇼 台湾"
+    type: url-test
+    include-all: true
+    filter: '(?i)台湾|TW|Taiwan'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇺🇸 美国"
+    type: url-test
+    include-all: true
+    filter: '(?i)美国|US|United States'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇬🇧 英国"
+    type: url-test
+    include-all: true
+    filter: '(?i)英国|UK|United Kingdom|London'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+
+# ==========================================
+# 5. 分流规则
+# 整体替换原有 rules
+# ==========================================
+
+rules:
+
+  # 私有网络域名
+  - GEOSITE,private,DIRECT
+
+  # AI
+  - GEOSITE,category-ai-!cn,🤖 AI
+
+  # YouTube
+  - GEOSITE,youtube,▶️ YouTube
+
+  # TikTok
+  - GEOSITE,tiktok,🎵 TikTok
+
+  # Netflix
+  - GEOSITE,netflix,🎬 Netflix
+  - GEOIP,netflix,🎬 Netflix,no-resolve
+
+  # Google
+  - GEOSITE,google,🔎 Google
+  - GEOIP,google,🔎 Google,no-resolve
+
+  # GitHub
+  - GEOSITE,github,🐙 GitHub
+
+  # Apple 基础服务
+  - DOMAIN-SUFFIX,push.apple.com,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,push-apple.com,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,apple.com.cn,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,icloud-content.com.cn,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,icloud.net.cn,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,time.apple.com,🍎 Apple-基础服务
+  - DOMAIN-SUFFIX,time-macos.apple.com,🍎 Apple-基础服务
+  - DOMAIN-KEYWORD,iosapps,🍎 Apple-基础服务
+
+  # Apple
+  - DOMAIN-KEYWORD,apple,🍎 Apple
+
+  # Microsoft
+  - GEOSITE,microsoft,💻 Microsoft
+
+  # Telegram
+  - GEOSITE,telegram,✈️ Telegram
+  - GEOIP,telegram,✈️ Telegram,no-resolve
+  - IP-CIDR,91.105.192.0/23,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.4.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.8.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.12.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.16.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.20.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,91.108.56.0/22,✈️ Telegram,no-resolve
+  - IP-CIDR,149.154.160.0/20,✈️ Telegram,no-resolve
+  - IP-CIDR,185.76.151.0/24,✈️ Telegram,no-resolve
+
+  - IP-CIDR6,2001:67c:4e8::/48,✈️ Telegram,no-resolve
+  - IP-CIDR6,2001:b28:f23c::/48,✈️ Telegram,no-resolve
+  - IP-CIDR6,2001:b28:f23d::/48,✈️ Telegram,no-resolve
+  - IP-CIDR6,2001:b28:f23f::/48,✈️ Telegram,no-resolve
+  - IP-CIDR6,2a0a:f280::/32,✈️ Telegram,no-resolve
+
+  # Twitter / X
+  - GEOSITE,twitter,🐦 Twitter
+  - GEOIP,twitter,🐦 Twitter,no-resolve
+
+  # Meta（Facebook / Instagram / WhatsApp / Threads）
+  - GEOSITE,meta,📘 Meta
+  - GEOIP,facebook,📘 Meta,no-resolve
+
+  # Steam 基础服务
+  - DOMAIN,steamcdn-a.akamaihd.net,🎮 Steam-基础服务
+  - DOMAIN-SUFFIX,steamcontent.com,🎮 Steam-基础服务
+  - DOMAIN-SUFFIX,steamserver.net,🎮 Steam-基础服务
+  - DOMAIN-SUFFIX,oss-accelerate.aliyuncs.com,🎮 Steam-基础服务
+
+  # Steam
+  - DOMAIN-KEYWORD,steam,🎮 Steam
+
+  # Ubisoft 商城
+  - DOMAIN,store.ubi.com,🛍️ Ubisoft-商城
+  - DOMAIN,store.ubisoft.com,🛍️ Ubisoft-商城
+  - DOMAIN,store-sessions.ecom.ubi.com,🛍️ Ubisoft-商城
+  - DOMAIN-KEYWORD,uplay-savegames,🛍️ Ubisoft-商城
+
+  # Ubisoft
+  - DOMAIN-KEYWORD,ubi,🎮 Ubisoft
+  - DOMAIN-KEYWORD,ubisoft,🎮 Ubisoft
+
+  # PlayStation 连通性测试 -> 直连
+  - DOMAIN,ena.net.playstation.net,🕹️ PlayStation-基础服务
+  # PlayStation NAT类型检测(fake-ip-filter要排除此域名) -> 直连
+  - DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation-基础服务
+
+  # PlayStation
+  - DOMAIN-KEYWORD,playstation,🕹️ PlayStation
+
+  # SpeedTest
+  - GEOSITE,speedtest,⏱️ SpeedTest
+  - DOMAIN-KEYWORD,speedtest,⏱️ SpeedTest
+
+  # DNS 泄露检测网站
+  - DOMAIN-SUFFIX,browserleaks.com,🌐 国外
+  - DOMAIN-SUFFIX,browserleaks.org,🌐 国外
+  - DOMAIN-KEYWORD,browserleaks,🌐 国外
+  - DOMAIN-SUFFIX,dnsleaktest.com,🌐 国外
+  - DOMAIN-SUFFIX,dnsleak.com,🌐 国外
+  - DOMAIN-SUFFIX,ipleak.net,🌐 国外
+  - DOMAIN-SUFFIX,whoer.net,🌐 国外
+  - DOMAIN-SUFFIX,dnscheck.tools,🌐 国外
+
+  # 国际 IP 检测网站
+  - DOMAIN-SUFFIX,ip.sb,🌐 国外
+  - DOMAIN-SUFFIX,ipwho.is,🌐 国外
+  - DOMAIN-SUFFIX,ipapi.is,🌐 国外
+
+  # 国外 CDN
+  - DOMAIN-SUFFIX,akamai.net,☁️ CDN
+  - DOMAIN-SUFFIX,akamaihd.net,☁️ CDN
+  - DOMAIN-SUFFIX,akamaized.net,☁️ CDN
+  - DOMAIN-SUFFIX,akamaiedge.net,☁️ CDN
+  - DOMAIN-SUFFIX,edgekey.net,☁️ CDN
+  - DOMAIN-SUFFIX,edgesuite.net,☁️ CDN
+  - DOMAIN-SUFFIX,cloudflare.com,☁️ CDN
+  - DOMAIN-SUFFIX,cloudflare.net,☁️ CDN
+  - DOMAIN-SUFFIX,cloudfront.net,☁️ CDN
+  - DOMAIN-SUFFIX,fastly.net,☁️ CDN
+  - DOMAIN-SUFFIX,fastlylb.net,☁️ CDN
+  - DOMAIN-SUFFIX,jsdelivr.net,☁️ CDN
+  - DOMAIN-SUFFIX,unpkg.com,☁️ CDN
+  - DOMAIN-SUFFIX,bunnycdn.com,☁️ CDN
+  - DOMAIN-SUFFIX,bunny.net,☁️ CDN
+  - DOMAIN-SUFFIX,b-cdn.net,☁️ CDN
+  - DOMAIN-SUFFIX,azureedge.net,☁️ CDN
+  - DOMAIN-SUFFIX,msecnd.net,☁️ CDN
+  - DOMAIN-SUFFIX,cloudinary.com,☁️ CDN
+  - DOMAIN-SUFFIX,imgix.net,☁️ CDN
+  - DOMAIN-SUFFIX,kxcdn.com,☁️ CDN
+  - DOMAIN-SUFFIX,stackpathdns.com,☁️ CDN
+  - DOMAIN-SUFFIX,stackpathcdn.com,☁️ CDN
+  - DOMAIN-SUFFIX,bootstrapcdn.com,☁️ CDN
+  - DOMAIN-SUFFIX,incapsula.com,☁️ CDN
+  - DOMAIN-SUFFIX,impervadns.net,☁️ CDN
+  - DOMAIN-SUFFIX,sucuri.net,☁️ CDN
+  - DOMAIN-SUFFIX,netlify.app,☁️ CDN
+  - DOMAIN-SUFFIX,netlify.com,☁️ CDN
+  - DOMAIN-SUFFIX,vercel.app,☁️ CDN
+  - DOMAIN-SUFFIX,vercel.com,☁️ CDN
+  - DOMAIN-SUFFIX,now.sh,☁️ CDN
+  - DOMAIN-SUFFIX,cdn77.org,☁️ CDN
+  - DOMAIN-SUFFIX,hwcdn.net,☁️ CDN
+
+  # 国外
+  - GEOSITE,geolocation-!cn,🌐 国外
+
+  # 国内
+  - GEOSITE,cn,🇨🇳 国内
+  - GEOIP,CN,🇨🇳 国内,no-resolve
+
+  # 最终兜底
+  - MATCH,🐟 漏网之鱼
+
+
+# ==========================================
+# 6. DNS 配置
+# dns 使用递归合并，保留未列出的字段
+# ==========================================
+
+dns:
+  respect-rules: true
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+
+  proxy-server-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+
+  nameserver:
+    - "https://dns.google/dns-query"
+    - "https://cloudflare-dns.com/dns-query"
+
+  nameserver-policy:
+    "geosite:cn":
+      - "https://dns.alidns.com/dns-query"
+      - "https://doh.pub/dns-query"
+
+  # fake-ip 相关配置（fake-ip-filter-mode / fake-ip-filter）由下方
+  # [Overwrite] 动态判断：仅当原始 dns.enhanced-mode 为 fake-ip
+  # （或未设置，mihomo 默认 fake-ip）时才写入，非 fake-ip 模式不覆写。
+
+
+# ==========================================
+# 7. 地区代理组存在性处理
+# 原始配置没有某地区节点时，删除该地区组及其所有引用；
+# 使用 proxy-providers 的配置无法在覆写阶段拿到节点，保留给内核按 filter 运行时判断。
+# ==========================================
+
+[Overwrite]
+ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then regions = '🇭🇰 香港,香港|HK|Hong Kong;🇯🇵 日本,日本|JP|Japan;🇸🇬 新加坡,新加坡|SG|Singapore;🇹🇼 台湾,台湾|TW|Taiwan;🇺🇸 美国,美国|US|United States;🇬🇧 英国,英国|UK|United Kingdom|London'.split(';'); Value['proxy-groups'] = Value['proxy-groups'].reject { |g| g.is_a?(Hash) && regions.any? { |r| r.split(',')[0] == g['name'] && !((Value['proxies'].is_a?(Array) && Value['proxies'].any? { |p| p.is_a?(Hash) && (p['name'] || '').downcase.match?(r.split(',')[1].downcase) }) || (Value['proxy-providers'].is_a?(Hash) && !Value['proxy-providers'].empty?)) } }; Value['proxy-groups'].each { |g| if g.is_a?(Hash) && g['proxies'].is_a?(Array) then g['proxies'] = g['proxies'].reject { |p| regions.any? { |r| r.split(',')[0] == p && !Value['proxy-groups'].any? { |x| x.is_a?(Hash) && x['name'] == r.split(',')[0] } } } end } end"
+ruby_edit "$CONFIG_FILE" "['dns']" "if Value['dns'].is_a?(Hash) then m = Value['dns']['enhanced-mode']; if m.nil? || m.to_s.strip.downcase == 'fake-ip' then Value['dns']['fake-ip-filter-mode'] = 'blacklist'; if not Value['dns']['fake-ip-filter'].is_a?(Array) then Value['dns']['fake-ip-filter'] = [] end; ['geosite:cn','geosite:private','geosite:playstation','+.stun.playstation.net','+.turn.playstation.net','+.sonyentertainmentnetwork.com','+.lan','+.local','+.home.arpa','localhost','*.msftncsi.com','*.msftconnecttest.com'].each do |f| if not Value['dns']['fake-ip-filter'].include?(f) then Value['dns']['fake-ip-filter'].push(f) end end end; Value['dns'] end"

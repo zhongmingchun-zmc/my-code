@@ -442,9 +442,6 @@ function main(config) {
         "DOMAIN-SUFFIX,cdn77.org,☁️ CDN",
         "DOMAIN-SUFFIX,hwcdn.net,☁️ CDN",
 
-        // 快手内网办公域名
-        "DOMAIN-SUFFIX,corp.kuaishou.com,➡️直连",
-
         // 国外
         "GEOSITE,geolocation-!cn,🌐 国外",
 
@@ -486,33 +483,41 @@ function main(config) {
         ]
     };
 
-    // Fake-IP 黑名单模式
-    config.dns["fake-ip-filter-mode"] = "blacklist";
+    // 仅当原始配置使用 fake-ip 模式时才覆写 fake-ip 相关配置。
+    // mihomo 在未显式设置 enhanced-mode 时默认使用 fake-ip。
+    const dnsMode = String(config.dns["enhanced-mode"] || "fake-ip")
+        .trim()
+        .toLowerCase();
 
-    // fake-ip-filter 增量追加局域网域名，保留已有配置
-    config.dns["fake-ip-filter"] =
-        Array.isArray(config.dns["fake-ip-filter"])
-            ? config.dns["fake-ip-filter"]
-            : [];
+    if (dnsMode === "fake-ip") {
+        // Fake-IP 黑名单模式
+        config.dns["fake-ip-filter-mode"] = "blacklist";
 
-    const fakeIpFilters = [
-        "geosite:cn",
-        "geosite:private",
-        "geosite:playstation",
-        "+.stun.playstation.net",
-        "+.turn.playstation.net",
-        "+.sonyentertainmentnetwork.com",
-        "+.lan",
-        "+.local",
-        "+.home.arpa",
-        "localhost",
-        "*.msftncsi.com",
-        "*.msftconnecttest.com"
-    ];
+        // fake-ip-filter 增量追加局域网域名，保留已有配置
+        config.dns["fake-ip-filter"] =
+            Array.isArray(config.dns["fake-ip-filter"])
+                ? config.dns["fake-ip-filter"]
+                : [];
 
-    for (const filter of fakeIpFilters) {
-        if (!config.dns["fake-ip-filter"].includes(filter)) {
-            config.dns["fake-ip-filter"].push(filter);
+        const fakeIpFilters = [
+            "geosite:cn",
+            "geosite:private",
+            "geosite:playstation",
+            "+.stun.playstation.net",
+            "+.turn.playstation.net",
+            "+.sonyentertainmentnetwork.com",
+            "+.lan",
+            "+.local",
+            "+.home.arpa",
+            "localhost",
+            "*.msftncsi.com",
+            "*.msftconnecttest.com"
+        ];
+
+        for (const filter of fakeIpFilters) {
+            if (!config.dns["fake-ip-filter"].includes(filter)) {
+                config.dns["fake-ip-filter"].push(filter);
+            }
         }
     }
 
