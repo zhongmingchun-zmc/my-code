@@ -446,6 +446,8 @@ dns:
     - "+.local"
     - "+.home.arpa"
     - "localhost"
+    - "*.msftncsi.com"
+    - "*.msftconnecttest.com"
 
 
 # ==========================================

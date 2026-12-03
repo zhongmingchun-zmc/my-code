@@ -505,7 +505,9 @@ function main(config) {
         "+.lan",
         "+.local",
         "+.home.arpa",
-        "localhost"
+        "localhost",
+        "*.msftncsi.com",
+        "*.msftconnecttest.com"
     ];
 
     for (const filter of fakeIpFilters) {

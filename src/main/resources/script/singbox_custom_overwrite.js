@@ -667,6 +667,15 @@ function main(config) {
             server: dnsServerTags.foreign
         },
         {
+            // Windows 网络连通性检测域名：不返回 Fake-IP
+            domain_suffix: [
+                "msftncsi.com",
+                "msftconnecttest.com"
+            ],
+            action: "route",
+            server: dnsServerTags.foreign
+        },
+        {
             query_type: ["A", "AAAA"],
             action: "route",
             server: dnsServerTags.fakeip
