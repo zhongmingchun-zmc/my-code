@@ -617,6 +617,61 @@ function main(config) {
         ? config.rules
         : [];
 
+    // =================================================
+    // 21. 地区代理组最终关键词复核
+    // =================================================
+    const regionValidationConfigs = [
+        {name: "香港", keywords: ["香港", "HK"]},
+        {name: "日本", keywords: ["日本", "JP"]},
+        {name: "新加坡", keywords: ["新加坡", "SG"]},
+        {name: "台湾", keywords: ["台湾", "TW"]},
+        {name: "美国", keywords: ["美国", "US"]},
+        {name: "英国", keywords: ["英国", "UK"]},
+        {name: "德国", keywords: ["德国", "DE"]}
+    ];
+    const removedRegionGroups = new Set();
+
+    for (const group of orderedConfig["proxy-groups"]) {
+        if (!group || group.type !== "url-test" ||
+            typeof group.name !== "string" ||
+            !Array.isArray(group.proxies)) {
+            continue;
+        }
+
+        const region = regionValidationConfigs.find(item =>
+            group.name.includes(item.name)
+        );
+
+        if (!region) {
+            continue;
+        }
+
+        group.proxies = group.proxies.filter(proxyName =>
+            typeof proxyName === "string" &&
+            region.keywords.some(keyword =>
+                proxyName.toLowerCase().includes(keyword.toLowerCase())
+            )
+        );
+
+        if (group.proxies.length === 0) {
+            removedRegionGroups.add(group.name);
+        }
+    }
+
+    if (removedRegionGroups.size > 0) {
+        orderedConfig["proxy-groups"] = orderedConfig["proxy-groups"].filter(group =>
+            !(group && removedRegionGroups.has(group.name))
+        );
+
+        for (const group of orderedConfig["proxy-groups"]) {
+            if (group && Array.isArray(group.proxies)) {
+                group.proxies = group.proxies.filter(proxyName =>
+                    !removedRegionGroups.has(proxyName)
+                );
+            }
+        }
+    }
+
     return orderedConfig;
 }
 

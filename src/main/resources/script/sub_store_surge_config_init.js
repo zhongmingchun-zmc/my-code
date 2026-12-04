@@ -92,6 +92,17 @@
         { label: "🇰🇷 韩国", pattern: /韩国|韓國|south[\s_-]*korea|\bkorea\b|\bKR\b|seoul/i }
     ];
 
+    const REGION_VALIDATION_CONFIGS = [
+        { name: "香港", keywords: ["香港", "HK"] },
+        { name: "日本", keywords: ["日本", "JP"] },
+        { name: "新加坡", keywords: ["新加坡", "SG"] },
+        { name: "台湾", keywords: ["台湾", "TW"] },
+        { name: "美国", keywords: ["美国", "US"] },
+        { name: "英国", keywords: ["英国", "UK"] },
+        { name: "德国", keywords: ["德国", "DE"] },
+        { name: "韩国", keywords: ["韩国", "KR"] }
+    ];
+
     // Keep all 24 service policy groups and their original default policies.
     const SERVICE_GROUPS = [
         { name: "🤖 AI" },
@@ -543,7 +554,24 @@
         return { name, proxies: bucket.proxies };
     });
 
-    const regionGroupNames = regionGroups.map(item => item.name);
+    for (const regionGroup of regionGroups) {
+        const validation = REGION_VALIDATION_CONFIGS.find(item =>
+            regionGroup.name.includes(item.name)
+        );
+
+        if (!validation) {
+            continue;
+        }
+
+        regionGroup.proxies = regionGroup.proxies.filter(proxyName =>
+            validation.keywords.some(keyword =>
+                proxyName.toLowerCase().includes(keyword.toLowerCase())
+            )
+        );
+    }
+
+    const validRegionGroups = regionGroups.filter(item => item.proxies.length > 0);
+    const regionGroupNames = validRegionGroups.map(item => item.name);
 
     // ============================================================
     // 6. Proxy groups (same group inventory/defaults as Mihomo)
@@ -582,7 +610,7 @@
         proxyGroupLines.push(`${service.name} = select, ${members.join(", ")}`);
     }
 
-    for (const regionGroup of regionGroups) {
+    for (const regionGroup of validRegionGroups) {
         proxyGroupLines.push(`${regionGroup.name} = url-test, ${regionGroup.proxies.join(", ")}, interval=${TEST_INTERVAL}`);
     }
 
@@ -824,7 +852,7 @@
     console.log(`[Surge Init] Input proxies: ${sourceProxies.length}`);
     console.log(`[Surge Init] Supported proxies: ${convertedProxies.length}`);
     console.log(`[Surge Init] Skipped proxies: ${skippedProxies.length}`);
-    console.log(`[Surge Init] Region + multiplier groups: ${regionGroups.length}`);
+    console.log(`[Surge Init] Region + multiplier groups: ${validRegionGroups.length}`);
     console.log(`[Surge Init] Service groups: ${SERVICE_GROUPS.length}`);
     console.log(`[Surge Init] Routing rules: ${rules.length}`);
 })();

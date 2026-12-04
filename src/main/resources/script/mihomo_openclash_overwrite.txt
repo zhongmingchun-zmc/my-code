@@ -202,7 +202,7 @@ proxy-groups:
   - name: "🇭🇰 香港"
     type: url-test
     include-all: true
-    filter: '(?i)香港|港|HK|Hong Kong'
+    filter: '(?i)香港|HK'
     url: "https://www.gstatic.com/generate_204"
     interval: *interval_value
     empty-fallback: DIRECT
@@ -210,7 +210,7 @@ proxy-groups:
   - name: "🇯🇵 日本"
     type: url-test
     include-all: true
-    filter: '(?i)日本|JP|Japan'
+    filter: '(?i)日本|JP'
     url: "https://www.gstatic.com/generate_204"
     interval: *interval_value
     empty-fallback: DIRECT
@@ -218,7 +218,7 @@ proxy-groups:
   - name: "🇸🇬 新加坡"
     type: url-test
     include-all: true
-    filter: '(?i)新加坡|SG|Singapore'
+    filter: '(?i)新加坡|SG'
     url: "https://www.gstatic.com/generate_204"
     interval: *interval_value
     empty-fallback: DIRECT
@@ -226,7 +226,7 @@ proxy-groups:
   - name: "🇹🇼 台湾"
     type: url-test
     include-all: true
-    filter: '(?i)台湾|TW|Taiwan'
+    filter: '(?i)台湾|TW'
     url: "https://www.gstatic.com/generate_204"
     interval: *interval_value
     empty-fallback: DIRECT
@@ -234,7 +234,7 @@ proxy-groups:
   - name: "🇺🇸 美国"
     type: url-test
     include-all: true
-    filter: '(?i)美国|US|United States'
+    filter: '(?i)美国|US'
     url: "https://www.gstatic.com/generate_204"
     interval: *interval_value
     empty-fallback: DIRECT
@@ -242,7 +242,7 @@ proxy-groups:
   - name: "🇬🇧 英国"
     type: url-test
     include-all: true
-    filter: '(?i)英国|UK|United Kingdom|London'
+    filter: '(?i)英国|UK'
     url: "https://www.gstatic.com/generate_204"
     interval: *interval_value
     empty-fallback: DIRECT
@@ -250,7 +250,7 @@ proxy-groups:
   - name: "🇩🇪 德国"
     type: url-test
     include-all: true
-    filter: '(?i)德国|德國|Germany|German|Frankfurt|法兰克福'
+    filter: '(?i)德国|DE'
     url: "https://www.gstatic.com/generate_204"
     interval: *interval_value
     empty-fallback: DIRECT
@@ -465,3 +465,13 @@ dns:
 [Overwrite]
 ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then regions = '🇭🇰 香港,香港|港|HK|Hong Kong;🇯🇵 日本,日本|JP|Japan;🇸🇬 新加坡,新加坡|SG|Singapore;🇹🇼 台湾,台湾|TW|Taiwan;🇺🇸 美国,美国|US|United States;🇬🇧 英国,英国|UK|United Kingdom|London;🇩🇪 德国,德国|德國|Germany|German|Frankfurt|法兰克福'.split(';'); Value['proxy-groups'] = Value['proxy-groups'].reject { |g| g.is_a?(Hash) && regions.any? { |r| r.split(',')[0] == g['name'] && !((Value['proxies'].is_a?(Array) && Value['proxies'].any? { |p| p.is_a?(Hash) && (p['name'] || '').downcase.match?(r.split(',')[1].downcase) }) || (Value['proxy-providers'].is_a?(Hash) && !Value['proxy-providers'].empty?)) } }; Value['proxy-groups'].each { |g| if g.is_a?(Hash) && g['proxies'].is_a?(Array) then g['proxies'] = g['proxies'].reject { |p| regions.any? { |r| r.split(',')[0] == p && !Value['proxy-groups'].any? { |x| x.is_a?(Hash) && x['name'] == r.split(',')[0] } } } end } end"
 ruby_edit "$CONFIG_FILE" "['dns']" "if Value['dns'].is_a?(Hash) then m = Value['dns']['enhanced-mode']; if m.nil? || m.to_s.strip.downcase == 'fake-ip' then Value['dns']['fake-ip-filter-mode'] = 'blacklist'; if not Value['dns']['fake-ip-filter'].is_a?(Array) then Value['dns']['fake-ip-filter'] = [] end; ['geosite:cn','geosite:private','geosite:playstation','+.stun.playstation.net','+.turn.playstation.net','+.sonyentertainmentnetwork.com','+.lan','+.local','+.home.arpa','localhost','*.msftncsi.com','*.msftconnecttest.com'].each do |f| if not Value['dns']['fake-ip-filter'].include?(f) then Value['dns']['fake-ip-filter'].push(f) end end end; Value['dns'] end"
+
+
+# ==========================================
+# 8. 地区代理组最终关键词复核
+# 每组只保留名称命中“地区名”或“地区码”的节点；
+# 过滤后为空的地区组会删除，并同步清理其他组中的引用。
+# ==========================================
+
+[Overwrite]
+ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then; filters = Hash['香港',['香港','HK'],'澳门',['澳门','MO'],'台湾',['台湾','TW'],'日本',['日本','JP'],'韩国',['韩国','KR'],'新加坡',['新加坡','SG'],'马来西亚',['马来西亚','MY'],'泰国',['泰国','TH'],'越南',['越南','VN'],'菲律宾',['菲律宾','PH'],'印度尼西亚',['印度尼西亚','ID'],'印尼',['印尼','ID'],'印度',['印度','IN'],'柬埔寨',['柬埔寨','KH'],'蒙古',['蒙古','MN'],'哈萨克斯坦',['哈萨克斯坦','KZ'],'美国',['美国','US'],'加拿大',['加拿大','CA'],'墨西哥',['墨西哥','MX'],'巴西',['巴西','BR'],'阿根廷',['阿根廷','AR'],'智利',['智利','CL'],'哥伦比亚',['哥伦比亚','CO'],'秘鲁',['秘鲁','PE'],'英国',['英国','UK'],'爱尔兰',['爱尔兰','IE'],'法国',['法国','FR'],'德国',['德国','DE'],'荷兰',['荷兰','NL'],'比利时',['比利时','BE'],'瑞士',['瑞士','CH'],'奥地利',['奥地利','AT'],'瑞典',['瑞典','SE'],'挪威',['挪威','NO'],'芬兰',['芬兰','FI'],'丹麦',['丹麦','DK'],'波兰',['波兰','PL'],'捷克',['捷克','CZ'],'匈牙利',['匈牙利','HU'],'罗马尼亚',['罗马尼亚','RO'],'希腊',['希腊','GR'],'意大利',['意大利','IT'],'西班牙',['西班牙','ES'],'葡萄牙',['葡萄牙','PT'],'俄罗斯',['俄罗斯','RU'],'乌克兰',['乌克兰','UA'],'土耳其',['土耳其','TR'],'以色列',['以色列','IL'],'阿联酋',['阿联酋','AE'],'迪拜',['迪拜','AE'],'沙特',['沙特','SA'],'卡塔尔',['卡塔尔','QA'],'科威特',['科威特','KW'],'南非',['南非','ZA'],'埃及',['埃及','EG'],'澳大利亚',['澳大利亚','AU'],'澳洲',['澳洲','AU'],'新西兰',['新西兰','NZ'],'中国',['中国','CN'],'大陆',['大陆','CN']]; removed = []; Value['proxy-groups'].each do |g|; if g.is_a?(Hash) && g['type'] == 'url-test' && g['name'].is_a?(String) && g['proxies'].is_a?(Array) then; region = filters.keys.sort_by { |k| -k.length }.find { |k| g['name'].include?(k) }; if region then; kws = filters[region]; g['proxies'] = g['proxies'].select { |p| p.is_a?(String) && kws.any? { |k| p.upcase.include?(k.upcase) } }; if g['proxies'].empty? then removed.push(g['name']) end; end; end; end; if not removed.empty? then; Value['proxy-groups'] = Value['proxy-groups'].reject { |g| g.is_a?(Hash) && removed.include?(g['name']) }; Value['proxy-groups'].each do |g|; if g.is_a?(Hash) && g['proxies'].is_a?(Array) then g['proxies'] = g['proxies'].reject { |p| removed.include?(p) } end; end; end; end"

@@ -756,5 +756,61 @@ function main(config) {
         }
     }
 
+    // =========================
+    // 11. 地区代理组最终关键词复核
+    // =========================
+
+    const regionValidationConfigs = [
+        {name: "香港", keywords: ["香港", "HK"]},
+        {name: "日本", keywords: ["日本", "JP"]},
+        {name: "新加坡", keywords: ["新加坡", "SG"]},
+        {name: "台湾", keywords: ["台湾", "TW"]},
+        {name: "美国", keywords: ["美国", "US"]},
+        {name: "英国", keywords: ["英国", "UK"]},
+        {name: "德国", keywords: ["德国", "DE"]}
+    ];
+    const removedRegionTags = new Set();
+
+    for (const outbound of config.outbounds) {
+        if (!outbound || outbound.type !== "urltest" ||
+            typeof outbound.tag !== "string" ||
+            !Array.isArray(outbound.outbounds)) {
+            continue;
+        }
+
+        const region = regionValidationConfigs.find(item =>
+            outbound.tag.includes(item.name)
+        );
+
+        if (!region) {
+            continue;
+        }
+
+        outbound.outbounds = outbound.outbounds.filter(tag =>
+            typeof tag === "string" &&
+            region.keywords.some(keyword =>
+                tag.toLowerCase().includes(keyword.toLowerCase())
+            )
+        );
+
+        if (outbound.outbounds.length === 0) {
+            removedRegionTags.add(outbound.tag);
+        }
+    }
+
+    if (removedRegionTags.size > 0) {
+        config.outbounds = config.outbounds.filter(outbound =>
+            !(outbound && removedRegionTags.has(outbound.tag))
+        );
+
+        for (const outbound of config.outbounds) {
+            if (outbound && Array.isArray(outbound.outbounds)) {
+                outbound.outbounds = outbound.outbounds.filter(tag =>
+                    !removedRegionTags.has(tag)
+                );
+            }
+        }
+    }
+
     return config;
 }
