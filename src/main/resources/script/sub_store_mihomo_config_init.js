@@ -1,5 +1,5 @@
 /**
- * Mihomo Common Override
+ * sub_store_mihomo_config_init
  *
  * Version: 1.1.0
  * Runtime: Sub-Store
