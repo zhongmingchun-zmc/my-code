@@ -1,7 +1,7 @@
 /**
  * Mihomo Common Override
  *
- * Version: 1.1.5
+ * Version: 1.1.2
  * Runtime: Sub-Store
  *
  * 功能：
