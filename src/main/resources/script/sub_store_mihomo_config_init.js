@@ -54,7 +54,7 @@ function main(config) {
     const manualGroupName = "🎛️ 手动选择";
     const autoGroupName = "⚡ 自动选择";
     const fallbackGroupName = "🔁 故障转移";
-    const deepHongKongGroupName = "🇭🇰深港专线组";
+    const deepHongKongGroupName = "🇭🇰深港专线";
     const deepHongKongPattern = /^深港专线\d*(?:\[[^\]]+\])+$/;
 
     // =================================================
