@@ -1,7 +1,7 @@
 /**
  * Mihomo Common Override
  *
- * Version: 1.2.0
+ * Version: 1.1.5
  * Runtime: Sub-Store
  *
  * 功能：
@@ -54,6 +54,8 @@ function main(config) {
     const manualGroupName = "🎛️ 手动选择";
     const autoGroupName = "⚡ 自动选择";
     const fallbackGroupName = "🔁 故障转移";
+
+
     const deepHongKongGroupName = "🇭🇰深港专线";
     const deepHongKongPattern = /^深港专线\d*(?:\[[^\]]+\])+$/;
 
@@ -198,12 +200,19 @@ function main(config) {
     // =================================================
     const regionGroups = [];
     const regionNames = [];
-    const dedicatedGroups = [];
-    const dedicatedGroupNames = [];
     const deepHongKongNodeNames = allNodeNames.filter(nodeName =>
         deepHongKongPattern.test(nodeName)
     );
     const deepHongKongNodeSet = new Set(deepHongKongNodeNames);
+    const deepHongKongGroup = deepHongKongNodeNames.length > 0
+        ? {
+            name: deepHongKongGroupName,
+            type: "url-test",
+            proxies: deepHongKongNodeNames,
+            url: testUrl,
+            interval: interval
+        }
+        : null;
 
     for (const region of regionConfigs) {
         const matchedNodes = allNodeNames.filter(nodeName =>
@@ -213,39 +222,24 @@ function main(config) {
             )
         );
 
-        if (matchedNodes.length === 0) {
-            continue;
+        if (matchedNodes.length > 0) {
+            regionGroups.push({
+                name: region.name,
+                type: "url-test",
+                proxies: matchedNodes,
+                url: testUrl,
+                interval: interval
+            });
+
+            regionNames.push(region.name);
         }
 
-        regionGroups.push({
-            name: region.name,
-            type: "url-test",
-            proxies: matchedNodes,
-            url: testUrl,
-            interval: interval
-        });
-
-        regionNames.push(region.name);
-    }
-
-    if (deepHongKongNodeNames.length > 0) {
-        dedicatedGroups.push({
-            name: deepHongKongGroupName,
-            type: "url-test",
-            proxies: deepHongKongNodeNames,
-            url: testUrl,
-            interval: interval
-        });
-
-        dedicatedGroupNames.push(deepHongKongGroupName);
-    }
-
-    if (dedicatedGroupNames.length > 0) {
-        const hongKongIndex = regionNames.indexOf("🇭🇰 香港");
-        const insertIndex = hongKongIndex >= 0 ? hongKongIndex + 1 : 0;
-
-        regionNames.splice(insertIndex, 0, ...dedicatedGroupNames);
-        regionGroups.splice(insertIndex, 0, ...dedicatedGroups);
+        // 深港专线固定放在香港地区组后面；没有普通香港节点时，
+        // 也放在香港原本所在的地区顺序位置。
+        if (region.name === "🇭🇰 香港" && deepHongKongGroup) {
+            regionGroups.push(deepHongKongGroup);
+            regionNames.push(deepHongKongGroupName);
+        }
     }
 
     // =================================================
