@@ -738,6 +738,9 @@ if (!result || typeof result !== "object") {
 
 $content = ProxyUtils.yaml.safeDump(result);
 
+
+
+
 console.log("[Mihomo Override] 配置生成成功");
 console.log(`[Mihomo Override] 节点数量：${(result.proxies || []).length}`);
 console.log(`[Mihomo Override] 策略组数量：${(result["proxy-groups"] || []).length}`);
