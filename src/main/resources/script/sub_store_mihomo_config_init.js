@@ -240,6 +240,14 @@ function main(config) {
         dedicatedGroupNames.push(deepHongKongGroupName);
     }
 
+    if (dedicatedGroupNames.length > 0) {
+        const hongKongIndex = regionNames.indexOf("🇭🇰 香港");
+        const insertIndex = hongKongIndex >= 0 ? hongKongIndex + 1 : 0;
+
+        regionNames.splice(insertIndex, 0, ...dedicatedGroupNames);
+        regionGroups.splice(insertIndex, 0, ...dedicatedGroups);
+    }
+
     // =================================================
     // 8. 创建直连组
     // =================================================
@@ -298,8 +306,7 @@ function main(config) {
             autoGroupName,
             fallbackGroupName,
             "REJECT",
-            ...regionNames,
-            ...dedicatedGroupNames
+            ...regionNames
         ],
         "default-selected": autoGroupName
     };
@@ -314,8 +321,7 @@ function main(config) {
         autoGroupName,
         fallbackGroupName,
         "REJECT",
-        ...regionNames,
-        ...dedicatedGroupNames
+        ...regionNames
     ];
 
     // =================================================
@@ -338,8 +344,7 @@ function main(config) {
         autoGroup,
         fallbackGroup,
         ...serviceGroups,
-        ...regionGroups,
-        ...dedicatedGroups
+        ...regionGroups
     ];
 
     // =================================================
