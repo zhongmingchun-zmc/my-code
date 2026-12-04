@@ -1,8 +1,6 @@
 // 老狗机场专用覆写脚本
-// 基础组、服务分流组、分流规则和 DNS 复用 mihomo_common_overwrite.js；
-// 地区组按 国旗[档位][住宅]地区 命名（如 🇺🇸[精品]美国、🇺🇸[经济][住宅]美国），
-// 地区顺序：香港、日本、新加坡、美国、台湾优先，其余按原始节点列表出现顺序；
-// 同一地区内档位顺序：精品 -> 优选 -> 经济。
+// 基础组、服务分流组、地区组、分流规则和 DNS 与 mihomo_common_overwrite.js 保持一致；
+// 地区使用静态 regionConfigs，并在其下按老狗节点的 [精品]、[优选]、[经济] 标签拆分子组。
 
 function main(config) {
     if (!config || typeof config !== "object") {
@@ -28,138 +26,60 @@ function main(config) {
     const fallbackGroupName = "🔁 故障转移";
 
     // =========================
-    // 3. 地区/档位配置
-    // 老狗机场节点名形如 [精品]日本-东京-B3-31、[经济][住宅]美国-洛杉矶-ISP-01C8。
-    // 地区组按“档位 + 地区”拆分，例如 [精品]美国、[经济]美国；
-    // 同一地区内按 精品 -> 优选 -> 经济 排列。
+    // 3. 地区配置
+    // 与 mihomo_common_overwrite.js 使用相同的静态地区关键词。
     // =========================
+
+    const regionConfigs = [
+        {
+            name: "🇭🇰 香港",
+            keywords: ["香港", "港", "HK", "Hong Kong"]
+        },
+        {
+            name: "🇯🇵 日本",
+            keywords: ["日本", "JP", "Japan"]
+        },
+        {
+            name: "🇸🇬 新加坡",
+            keywords: ["新加坡", "SG", "Singapore"]
+        },
+        {
+            name: "🇹🇼 台湾",
+            keywords: ["台湾", "TW", "Taiwan"]
+        },
+        {
+            name: "🇺🇸 美国",
+            keywords: ["美国", "US", "United States"]
+        },
+        {
+            name: "🇬🇧 英国",
+            keywords: ["英国", "UK", "United Kingdom", "London"]
+        },
+        {
+            name: "🇩🇪 德国",
+            keywords: ["德国", "德國", "Germany", "German", "Frankfurt", "法兰克福"]
+        }
+    ];
 
     const tierOrder = ["精品", "优选", "经济"];
 
-    // 地区排序：这些地区优先，其余地区按原始代理节点列表中的出现顺序
-    const regionPriority = ["香港", "日本", "新加坡", "美国", "台湾"];
-
-    // 地区国旗
-    const regionFlags = {
-        "香港": "🇭🇰",
-        "澳门": "🇲🇴",
-        "台湾": "🇹🇼",
-        "日本": "🇯🇵",
-        "韩国": "🇰🇷",
-        "新加坡": "🇸🇬",
-        "马来西亚": "🇲🇾",
-        "泰国": "🇹🇭",
-        "越南": "🇻🇳",
-        "菲律宾": "🇵🇭",
-        "印度尼西亚": "🇮🇩",
-        "印尼": "🇮🇩",
-        "印度": "🇮🇳",
-        "柬埔寨": "🇰🇭",
-        "蒙古": "🇲🇳",
-        "哈萨克斯坦": "🇰🇿",
-        "美国": "🇺🇸",
-        "加拿大": "🇨🇦",
-        "墨西哥": "🇲🇽",
-        "巴西": "🇧🇷",
-        "阿根廷": "🇦🇷",
-        "智利": "🇨🇱",
-        "哥伦比亚": "🇨🇴",
-        "秘鲁": "🇵🇪",
-        "英国": "🇬🇧",
-        "爱尔兰": "🇮🇪",
-        "法国": "🇫🇷",
-        "德国": "🇩🇪",
-        "荷兰": "🇳🇱",
-        "比利时": "🇧🇪",
-        "瑞士": "🇨🇭",
-        "奥地利": "🇦🇹",
-        "瑞典": "🇸🇪",
-        "挪威": "🇳🇴",
-        "芬兰": "🇫🇮",
-        "丹麦": "🇩🇰",
-        "波兰": "🇵🇱",
-        "捷克": "🇨🇿",
-        "匈牙利": "🇭🇺",
-        "罗马尼亚": "🇷🇴",
-        "希腊": "🇬🇷",
-        "意大利": "🇮🇹",
-        "西班牙": "🇪🇸",
-        "葡萄牙": "🇵🇹",
-        "俄罗斯": "🇷🇺",
-        "乌克兰": "🇺🇦",
-        "土耳其": "🇹🇷",
-        "以色列": "🇮🇱",
-        "阿联酋": "🇦🇪",
-        "迪拜": "🇦🇪",
-        "沙特": "🇸🇦",
-        "卡塔尔": "🇶🇦",
-        "科威特": "🇰🇼",
-        "南非": "🇿🇦",
-        "埃及": "🇪🇬",
-        "澳大利亚": "🇦🇺",
-        "澳洲": "🇦🇺",
-        "新西兰": "🇳🇿",
-        "中国": "🇨🇳",
-        "大陆": "🇨🇳"
-    };
-
-    function regionFlag(region) {
-        return regionFlags[region] || "🏳️";
+    function parseTier(nodeName) {
+        const match = nodeName.match(/^\[(精品|优选|经济)\]/);
+        return match ? match[1] : "";
     }
 
-    function regionRank(region) {
-        const index = regionPriority.indexOf(region);
-        return index === -1 ? regionPriority.length : index;
+    function tierGroupName(region, tier) {
+        const separatorIndex = region.name.indexOf(" ");
+        const flag = region.name.slice(0, separatorIndex);
+        const regionName = region.name.slice(separatorIndex + 1);
+        return `${flag}[${tier}]${regionName}`;
     }
 
-    function tierRank(tier) {
-        const index = tierOrder.indexOf(tier);
-        return index === -1 ? tierOrder.length : index;
-    }
+    const potentialRegionGroupNames = [];
 
-    function parseNodeTag(nodeName) {
-        const match = nodeName.match(/^((?:\[[^\]]+\])+)/);
-
-        if (!match) {
-            return null;
-        }
-
-        const tags = (match[1].match(/\[[^\]]+\]/g) || [])
-            .map(tag => tag.slice(1, -1));
-        const tier = tags.length > 0 ? tags[0] : "";
-        const residential = tags.indexOf("住宅") !== -1;
-        const rest = nodeName.slice(match[0].length);
-        const region = rest.split("-")[0].trim();
-
-        if (!tier || !region) {
-            return null;
-        }
-
-        return {
-            tier: tier,
-            region: region,
-            residential: residential
-        };
-    }
-
-    function groupNameOf(region, tier, residential) {
-        return `${regionFlag(region)}[${tier}]${residential ? "[住宅]" : ""}${region}`;
-    }
-
-    // 先根据原始节点名收集所有“档位 + 地区”组名，用于节点重名保护
-    const preGroupNames = new Set();
-
-    for (const proxy of (Array.isArray(config.proxies) ? config.proxies : [])) {
-        if (!proxy || typeof proxy.name !== "string") {
-            continue;
-        }
-
-        const tag = parseNodeTag(proxy.name);
-
-        if (tag) {
-            preGroupNames.add(
-                groupNameOf(tag.region, tag.tier, tag.residential)
-            );
+    for (const region of regionConfigs) {
+        for (const tier of tierOrder) {
+            potentialRegionGroupNames.push(tierGroupName(region, tier));
         }
     }
 
@@ -209,7 +129,7 @@ function main(config) {
         "PASS",
         "COMPATIBLE",
         ...serviceGroupConfigs.map(item => item.name),
-        ...preGroupNames
+        ...potentialRegionGroupNames
     ]);
 
     // =========================
@@ -261,80 +181,49 @@ function main(config) {
     config.proxies = normalizedProxies;
 
     // =========================
-    // 6. 创建“档位 + 地区”代理组
+    // 6. 创建地区代理组
     // =========================
 
     const regionGroups = [];
     const regionNames = [];
-    const realNodeNames = [];
-    const regionOrder = [];
-    const regionBuckets = new Map();
 
-    for (const nodeName of allNodeNames) {
-        const tag = parseNodeTag(nodeName);
+    for (const region of regionConfigs) {
+        const matchedNodes = allNodeNames.filter(nodeName =>
+            region.keywords.some(keyword =>
+                nodeName.toLowerCase().includes(keyword.toLowerCase())
+            )
+        );
 
-        if (!tag) {
-            continue;
+        const tierBuckets = new Map();
+
+        for (const nodeName of matchedNodes) {
+            const tier = parseTier(nodeName);
+
+            if (!tier) {
+                continue;
+            }
+
+            if (!tierBuckets.has(tier)) {
+                tierBuckets.set(tier, []);
+            }
+
+            tierBuckets.get(tier).push(nodeName);
         }
 
-        realNodeNames.push(nodeName);
+        for (const tier of tierOrder) {
+            const tierNodes = tierBuckets.get(tier);
 
-        if (!regionBuckets.has(tag.region)) {
-            regionBuckets.set(tag.region, new Map());
-            regionOrder.push(tag.region);
-        }
+            // 原始配置中没有该地区档位节点时不创建代理组
+            if (!tierNodes || tierNodes.length === 0) {
+                continue;
+            }
 
-        // 同一档位下，普通节点与 [住宅] 节点分为两个组
-        const bucketKey = `${tag.tier}|${tag.residential ? "1" : "0"}`;
-        const buckets = regionBuckets.get(tag.region);
-
-        if (!buckets.has(bucketKey)) {
-            buckets.set(bucketKey, {
-                tier: tag.tier,
-                residential: tag.residential,
-                nodes: []
-            });
-        }
-
-        buckets.get(bucketKey).nodes.push(nodeName);
-    }
-
-    const regionIndex = new Map(
-        regionOrder.map((region, index) => [region, index])
-    );
-    const orderedRegions = [...regionOrder].sort((a, b) => {
-        const rankDiff = regionRank(a) - regionRank(b);
-
-        if (rankDiff !== 0) {
-            return rankDiff;
-        }
-
-        return regionIndex.get(a) - regionIndex.get(b);
-    });
-
-    for (const region of orderedRegions) {
-        const buckets = [...regionBuckets.get(region).values()]
-            .sort((a, b) => {
-                const rankDiff = tierRank(a.tier) - tierRank(b.tier);
-
-                if (rankDiff !== 0) {
-                    return rankDiff;
-                }
-
-                return (a.residential ? 1 : 0) - (b.residential ? 1 : 0);
-            });
-
-        for (const bucket of buckets) {
-            const groupName = groupNameOf(
-                region,
-                bucket.tier,
-                bucket.residential
-            );
+            const groupName = tierGroupName(region, tier);
 
             regionGroups.push({
                 name: groupName,
                 type: "url-test",
-                proxies: bucket.nodes,
+                proxies: tierNodes,
                 url: testUrl,
                 interval: interval
             });
@@ -359,9 +248,9 @@ function main(config) {
     // 8. 创建手动选择组
     // =========================
 
-    // 没有任何可用节点时回退到 DIRECT；只使用带档位标签的真实节点
-    const nodeTargets = realNodeNames.length > 0
-        ? [...realNodeNames]
+    // 没有任何可用节点时回退到 DIRECT
+    const nodeTargets = allNodeNames.length > 0
+        ? [...allNodeNames]
         : ["DIRECT"];
 
     const manualGroup = {

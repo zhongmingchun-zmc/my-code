@@ -23,6 +23,7 @@ proxy-groups:
       - "🇹🇼 台湾"
       - "🇺🇸 美国"
       - "🇬🇧 英国"
+      - "🇩🇪 德国"
     default-selected: "⚡ 自动选择"
 
   # 直连组（在此定义全局测速间隔，后续组通过 *interval_value 引用）
@@ -71,6 +72,7 @@ proxy-groups:
       - "🇹🇼 台湾"
       - "🇺🇸 美国"
       - "🇬🇧 英国"
+      - "🇩🇪 德国"
     default-selected: "🚀 Proxy"
 
   - name: "▶️ YouTube"
@@ -200,7 +202,7 @@ proxy-groups:
   - name: "🇭🇰 香港"
     type: url-test
     include-all: true
-    filter: '(?i)香港|HK|Hong Kong'
+    filter: '(?i)香港|港|HK|Hong Kong'
     url: "https://www.gstatic.com/generate_204"
     interval: *interval_value
     empty-fallback: DIRECT
@@ -241,6 +243,14 @@ proxy-groups:
     type: url-test
     include-all: true
     filter: '(?i)英国|UK|United Kingdom|London'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇩🇪 德国"
+    type: url-test
+    include-all: true
+    filter: '(?i)德国|德國|Germany|German|Frankfurt|法兰克福'
     url: "https://www.gstatic.com/generate_204"
     interval: *interval_value
     empty-fallback: DIRECT
@@ -453,5 +463,5 @@ dns:
 # ==========================================
 
 [Overwrite]
-ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then regions = '🇭🇰 香港,香港|HK|Hong Kong;🇯🇵 日本,日本|JP|Japan;🇸🇬 新加坡,新加坡|SG|Singapore;🇹🇼 台湾,台湾|TW|Taiwan;🇺🇸 美国,美国|US|United States;🇬🇧 英国,英国|UK|United Kingdom|London'.split(';'); Value['proxy-groups'] = Value['proxy-groups'].reject { |g| g.is_a?(Hash) && regions.any? { |r| r.split(',')[0] == g['name'] && !((Value['proxies'].is_a?(Array) && Value['proxies'].any? { |p| p.is_a?(Hash) && (p['name'] || '').downcase.match?(r.split(',')[1].downcase) }) || (Value['proxy-providers'].is_a?(Hash) && !Value['proxy-providers'].empty?)) } }; Value['proxy-groups'].each { |g| if g.is_a?(Hash) && g['proxies'].is_a?(Array) then g['proxies'] = g['proxies'].reject { |p| regions.any? { |r| r.split(',')[0] == p && !Value['proxy-groups'].any? { |x| x.is_a?(Hash) && x['name'] == r.split(',')[0] } } } end } end"
+ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then regions = '🇭🇰 香港,香港|港|HK|Hong Kong;🇯🇵 日本,日本|JP|Japan;🇸🇬 新加坡,新加坡|SG|Singapore;🇹🇼 台湾,台湾|TW|Taiwan;🇺🇸 美国,美国|US|United States;🇬🇧 英国,英国|UK|United Kingdom|London;🇩🇪 德国,德国|德國|Germany|German|Frankfurt|法兰克福'.split(';'); Value['proxy-groups'] = Value['proxy-groups'].reject { |g| g.is_a?(Hash) && regions.any? { |r| r.split(',')[0] == g['name'] && !((Value['proxies'].is_a?(Array) && Value['proxies'].any? { |p| p.is_a?(Hash) && (p['name'] || '').downcase.match?(r.split(',')[1].downcase) }) || (Value['proxy-providers'].is_a?(Hash) && !Value['proxy-providers'].empty?)) } }; Value['proxy-groups'].each { |g| if g.is_a?(Hash) && g['proxies'].is_a?(Array) then g['proxies'] = g['proxies'].reject { |p| regions.any? { |r| r.split(',')[0] == p && !Value['proxy-groups'].any? { |x| x.is_a?(Hash) && x['name'] == r.split(',')[0] } } } end } end"
 ruby_edit "$CONFIG_FILE" "['dns']" "if Value['dns'].is_a?(Hash) then m = Value['dns']['enhanced-mode']; if m.nil? || m.to_s.strip.downcase == 'fake-ip' then Value['dns']['fake-ip-filter-mode'] = 'blacklist'; if not Value['dns']['fake-ip-filter'].is_a?(Array) then Value['dns']['fake-ip-filter'] = [] end; ['geosite:cn','geosite:private','geosite:playstation','+.stun.playstation.net','+.turn.playstation.net','+.sonyentertainmentnetwork.com','+.lan','+.local','+.home.arpa','localhost','*.msftncsi.com','*.msftconnecttest.com'].each do |f| if not Value['dns']['fake-ip-filter'].include?(f) then Value['dns']['fake-ip-filter'].push(f) end end end; Value['dns'] end"

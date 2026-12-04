@@ -29,7 +29,7 @@ function main(config) {
     const regionConfigs = [
         {
             name: "🇭🇰 香港",
-            keywords: ["香港", "HK", "Hong Kong"]
+            keywords: ["香港", "港", "HK", "Hong Kong"]
         },
         {
             name: "🇯🇵 日本",
@@ -50,6 +50,10 @@ function main(config) {
         {
             name: "🇬🇧 英国",
             keywords: ["英国", "UK", "United Kingdom", "London"]
+        },
+        {
+            name: "🇩🇪 德国",
+            keywords: ["德国", "德國", "Germany", "German", "Frankfurt", "法兰克福"]
         }
     ];
 

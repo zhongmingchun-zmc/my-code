@@ -82,7 +82,7 @@
     // Original six regions + Germany/Korea, which are present in the
     // generic node names supplied for this Surge conversion.
     const REGION_CONFIGS = [
-        { label: "🇭🇰 香港", pattern: /香港|hong[\s_-]*kong|\bHK\b/i },
+        { label: "🇭🇰 香港", pattern: /香港|港|hong[\s_-]*kong|\bHK\b/i },
         { label: "🇯🇵 日本", pattern: /日本|japan|\bJP\b/i },
         { label: "🇸🇬 新加坡", pattern: /新加坡|singapore|\bSG\b/i },
         { label: "🇹🇼 台湾", pattern: /台湾|台灣|taiwan|\bTW\b/i },
