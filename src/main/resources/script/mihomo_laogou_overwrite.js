@@ -173,6 +173,7 @@ function main(config) {
         {name: "🎵 TikTok", defaultSelected: proxyGroupName},
         {name: "🎬 Netflix", defaultSelected: proxyGroupName},
         {name: "🔎 Google"},
+        {name: "🅾️ Oracle"},
         {name: "🐙 GitHub"},
         {name: "🍎 Apple-基础服务", defaultSelected: directGroupName},
         {name: "🍎 Apple"},
@@ -474,6 +475,9 @@ function main(config) {
         // Google
         "GEOSITE,google,🔎 Google",
         "GEOIP,google,🔎 Google,no-resolve",
+
+        // Oracle
+        "GEOSITE,oracle,🅾️ Oracle",
 
         // GitHub
         "GEOSITE,github,🐙 GitHub",

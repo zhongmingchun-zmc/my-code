@@ -9,7 +9,7 @@
  * 2. 自动识别地区节点并创建地区策略组
  * 3. 创建 Proxy 主策略组
  * 4. 创建手动选择、自动选择、故障转移策略组
- * 5. 创建 23 个服务分流策略组
+ * 5. 创建 24 个服务分流策略组
  * 6. 生成完整分流规则
  * 7. 配置 DNS、DoH、Fake-IP
  * 8. 统一 Mihomo 根级配置和 YAML 输出顺序
@@ -94,6 +94,7 @@ function main(config) {
         { name: "🎵 TikTok", defaultSelected: proxyGroupName },
         { name: "🎬 Netflix", defaultSelected: proxyGroupName },
         { name: "🔎 Google" },
+        { name: "🅾️ Oracle" },
         { name: "🐙 GitHub" },
         { name: "🍎 Apple-基础服务", defaultSelected: directGroupName },
         { name: "🍎 Apple" },
@@ -335,6 +336,9 @@ function main(config) {
         // Google
         "GEOSITE,google,🔎 Google",
         "GEOIP,google,🔎 Google,no-resolve",
+
+        // Oracle
+        "GEOSITE,oracle,🅾️ Oracle",
 
         // GitHub
         "GEOSITE,github,🐙 GitHub",

@@ -9,7 +9,7 @@
  * Functions aligned with sub_store_mihomo_config_init.js:
  * - normalize / deduplicate proxy names
  * - build main, manual, auto-test and fallback policy groups
- * - build 23 service policy groups
+ * - build 24 service policy groups
  * - build region + multiplier url-test groups
  * - convert Mihomo GEOSITE/GEOIP routes to Surge RULE-SETs
  * - output Surge [General], [Proxy], [Proxy Group], [Rule]
@@ -92,13 +92,14 @@
         { label: "🇰🇷 韩国", pattern: /韩国|韓國|south[\s_-]*korea|\bkorea\b|\bKR\b|seoul/i }
     ];
 
-    // Keep all 23 service policy groups and their original default policies.
+    // Keep all 24 service policy groups and their original default policies.
     const SERVICE_GROUPS = [
         { name: "🤖 AI" },
         { name: "▶️ YouTube" },
         { name: "🎵 TikTok", defaultSelected: GROUP.proxy },
         { name: "🎬 Netflix", defaultSelected: GROUP.proxy },
         { name: "🔎 Google" },
+        { name: "🅾️ Oracle" },
         { name: "🐙 GitHub" },
         { name: "🍎 Apple-基础服务", defaultSelected: GROUP.direct },
         { name: "🍎 Apple" },
@@ -632,6 +633,9 @@
         // Google
         ruleSet(geo("google"), "🔎 Google"),
         ruleSet(bm("Google"), "🔎 Google"),
+
+        // Oracle
+        ruleSet(geo("oracle"), "🅾️ Oracle"),
 
         // GitHub
         ruleSet(geo("github"), "🐙 GitHub"),

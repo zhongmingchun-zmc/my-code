@@ -93,6 +93,11 @@ proxy-groups:
     proxies: *common-proxies
     default-selected: "🚀 Proxy"
 
+  - name: "🅾️ Oracle"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
   - name: "🐙 GitHub"
     type: select
     proxies: *common-proxies
@@ -267,6 +272,9 @@ rules:
   # Google
   - GEOSITE,google,🔎 Google
   - GEOIP,google,🔎 Google,no-resolve
+
+  # Oracle
+  - GEOSITE,oracle,🅾️ Oracle
 
   # GitHub
   - GEOSITE,github,🐙 GitHub

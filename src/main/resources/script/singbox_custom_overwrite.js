@@ -218,6 +218,7 @@ function main(config) {
         {name: "🎵 TikTok", defaultSelected: proxyGroupName},
         {name: "🎬 Netflix", defaultSelected: proxyGroupName},
         {name: "🔎 Google"},
+        {name: "🅾️ Oracle"},
         {name: "🐙 GitHub"},
         {name: "🍎 Apple-基础服务", defaultSelected: directGroupName},
         {name: "🍎 Apple"},
@@ -306,6 +307,7 @@ function main(config) {
         geositeRuleSet("geosite-tiktok", "geosite-tiktok"),
         geositeRuleSet("geosite-netflix", "geosite-netflix"),
         geositeRuleSet("geosite-google", "geosite-google"),
+        geositeRuleSet("geosite-oracle", "geosite-oracle"),
         geositeRuleSet("geosite-github", "geosite-github"),
         geositeRuleSet("geosite-microsoft", "geosite-microsoft"),
         geositeRuleSet("geosite-telegram", "geosite-telegram"),
@@ -333,6 +335,7 @@ function main(config) {
         tiktok: serviceGroupNames["🎵 TikTok"],
         netflix: serviceGroupNames["🎬 Netflix"],
         google: serviceGroupNames["🔎 Google"],
+        oracle: serviceGroupNames["🅾️ Oracle"],
         github: serviceGroupNames["🐙 GitHub"],
         appleBase: serviceGroupNames["🍎 Apple-基础服务"],
         apple: serviceGroupNames["🍎 Apple"],
@@ -393,6 +396,9 @@ function main(config) {
         // Google
         ruleSetRule(["geosite-google"], groups.google),
         ruleSetRule(["geoip-google"], groups.google),
+
+        // Oracle
+        ruleSetRule(["geosite-oracle"], groups.oracle),
 
         // GitHub
         ruleSetRule(["geosite-github"], groups.github),
