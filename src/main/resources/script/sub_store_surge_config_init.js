@@ -1,6 +1,6 @@
 /**
  * Surge Common Initialization Template
- * Version: 1.0.0
+ * Version: 1.1.0
  * Runtime: Sub-Store File Script
  *
  * Input: Sub-Store generic YAML containing `proxies: []`
@@ -65,6 +65,20 @@
         fallback: "🔁 故障转移"
     };
 
+    // Surge client feature gates. Unsupported protocols/parameters make Surge
+    // reject the whole profile, so keep the defaults conservative.
+    // - anytls:            iOS 5.17.0+ / Mac 6.4.3+ (set false for older
+    //                      clients or when the AnyTLS feature is unavailable)
+    // - ip-version:        prefer-v4/prefer-v6: iOS 5.21.0+ / Mac 6.8.0+
+    // - alpn:              iOS 5.20.0+ / Mac 6.7.0+
+    // - client-fingerprint: iOS 6.1.0+ / Mac 6.13.0+
+    const SURGE_FEATURES = {
+        anytls: true,
+        ipVersion: false,
+        alpn: false,
+        clientFingerprint: false
+    };
+
     // Original six regions + Germany/Korea, which are present in the
     // generic node names supplied for this Surge conversion.
     const REGION_CONFIGS = [
@@ -105,13 +119,29 @@
         { name: "🐟 漏网之鱼", defaultSelected: GROUP.proxy }
     ];
 
+    const RESERVED_POLICY_NAMES = new Set([
+        GROUP.proxy,
+        GROUP.direct,
+        GROUP.manual,
+        GROUP.auto,
+        GROUP.fallback,
+        "DIRECT",
+        "REJECT",
+        "REJECT-TINYGIF",
+        "REJECT-DROP",
+        "PASS",
+        "SYSTEM",
+        ...SERVICE_GROUPS.map(item => item.name),
+        ...REGION_CONFIGS.map(item => item.label)
+    ]);
+
     // ============================================================
     // 3. Helpers
     // ============================================================
     function cleanName(value) {
         return String(value === undefined || value === null ? "" : value)
-            .replace(/[\r\n]/g, " ")
-            .replace(/=/g, "－")
+            .replace(/[\r\n,]/g, " ")
+            .replace(/[=#]/g, "－")
             .trim();
     }
 
@@ -168,12 +198,12 @@
             addParam(params, "skip-cert-verify", "true");
         }
 
-        if (proxy.alpn) {
+        if (SURGE_FEATURES.alpn && proxy.alpn) {
             const alpn = Array.isArray(proxy.alpn) ? proxy.alpn.join(",") : proxy.alpn;
             addParam(params, "alpn", alpn);
         }
 
-        if (proxy["client-fingerprint"]) {
+        if (SURGE_FEATURES.clientFingerprint && proxy["client-fingerprint"]) {
             const fp = String(proxy["client-fingerprint"]).toLowerCase();
             // Surge exposes Apple/Chromium fingerprints rather than the
             // generic Clash label "safari".
@@ -183,7 +213,9 @@
             }
         }
 
-        const ipVersion = normalizeIpVersion(proxy["ip-version"]);
+        const ipVersion = SURGE_FEATURES.ipVersion
+            ? normalizeIpVersion(proxy["ip-version"])
+            : undefined;
         if (ipVersion) addParam(params, "ip-version", ipVersion);
     }
 
@@ -262,6 +294,9 @@
             }
 
             case "anytls": {
+                if (!SURGE_FEATURES.anytls) {
+                    return { ok: false, reason: "anytls-disabled-for-surge-version", name, type };
+                }
                 if (!password) return { ok: false, reason: "missing-password", name, type };
                 surgeType = "anytls";
                 addParam(params, "password", password);
@@ -399,7 +434,9 @@
 
         // Mihomo's ipv6-prefer / ipv4-prefer are mapped to Surge's
         // prefer-v6 / prefer-v4 proxy connection preference.
-        const ipVersion = normalizeIpVersion(proxy["ip-version"]);
+        const ipVersion = SURGE_FEATURES.ipVersion
+            ? normalizeIpVersion(proxy["ip-version"])
+            : undefined;
         if (ipVersion && !params.some(item => item.startsWith("ip-version="))) {
             addParam(params, "ip-version", ipVersion);
         }
@@ -418,8 +455,9 @@
         return String(Number(value.toFixed(4)));
     }
 
-    function ruleSet(url, policy) {
-        return `RULE-SET,${url},${policy},update-interval=${RULESET_UPDATE_INTERVAL}`;
+    function ruleSet(url, policy, options) {
+        const extra = options ? `,${options}` : "";
+        return `RULE-SET,${url},${policy}${extra},update-interval=${RULESET_UPDATE_INTERVAL}`;
     }
 
     // ============================================================
@@ -430,10 +468,11 @@
     const skippedProxies = [];
 
     function uniqueName(name) {
-        let output = name;
+        let base = RESERVED_POLICY_NAMES.has(name) ? `${name} (节点)` : name;
+        let output = base;
         let suffix = 2;
         while (usedNames.has(output)) {
-            output = `${name} (${suffix})`;
+            output = `${base} (${suffix})`;
             suffix += 1;
         }
         usedNames.add(output);
@@ -488,15 +527,20 @@
         regionBuckets.get(key).proxies.push(item.name);
     }
 
+    const usedGroupNames = new Set(RESERVED_POLICY_NAMES);
     const regionGroups = Array.from(regionBuckets.values()).sort((a, b) => {
         const regionIndexA = REGION_CONFIGS.findIndex(item => item.label === a.region);
         const regionIndexB = REGION_CONFIGS.findIndex(item => item.label === b.region);
         if (regionIndexA !== regionIndexB) return regionIndexA - regionIndexB;
         return Number(a.multiplier) - Number(b.multiplier);
-    }).map(bucket => ({
-        name: `${bucket.region} [倍率:${bucket.multiplier}]`,
-        proxies: bucket.proxies
-    }));
+    }).map(bucket => {
+        let name = `${bucket.region} [倍率:${bucket.multiplier}]`;
+        while (usedNames.has(name) || usedGroupNames.has(name)) {
+            name = `${name} 组`;
+        }
+        usedGroupNames.add(name);
+        return { name, proxies: bucket.proxies };
+    });
 
     const regionGroupNames = regionGroups.map(item => item.name);
 
@@ -526,7 +570,7 @@
     proxyGroupLines.push(`${GROUP.proxy} = select, ${reorderWithDefault(GROUP.auto, [
         GROUP.direct, GROUP.manual, GROUP.auto, GROUP.fallback, "REJECT", ...regionGroupNames
     ]).join(", ")}`);
-    proxyGroupLines.push(`${GROUP.direct} = url-test, DIRECT, interval=${TEST_INTERVAL}`);
+    proxyGroupLines.push(`${GROUP.direct} = select, DIRECT`);
     proxyGroupLines.push(`${GROUP.manual} = select, ${nodeTargets.join(", ")}`);
     proxyGroupLines.push(`${GROUP.auto} = url-test, ${nodeTargets.join(", ")}, interval=${TEST_INTERVAL}`);
     proxyGroupLines.push(`${GROUP.fallback} = fallback, ${nodeTargets.join(", ")}, interval=${TEST_INTERVAL}`);
@@ -569,8 +613,8 @@
 
     const rules = [
         // Private / LAN (built-in LAN + GeoSite private list)
-        "RULE-SET,LAN,DIRECT",
-        ruleSet(geo("private"), "DIRECT"),
+        "RULE-SET,LAN,DIRECT,no-resolve",
+        ruleSet(geo("private"), "DIRECT", "no-resolve"),
 
         // AI
         ruleSet(geo("category-ai-!cn"), "🤖 AI"),
@@ -736,9 +780,11 @@
         "# ============================================================",
         "# Surge profile generated by Sub-Store",
         "# Template: sub_store_surge_config_init.js",
-        "# Version: 1.0.0",
+        "# Version: 1.1.0",
         `# Supported proxies: ${convertedProxies.length}`,
         `# Skipped proxies: ${skippedProxies.length}`,
+        "# Client compatibility: AnyTLS needs Surge iOS 5.17.0+ / Mac 6.4.3+.",
+        "# Set SURGE_FEATURES.ipVersion=true only on Surge iOS 5.21.0+ / Mac 6.8.0+.",
         "# Region groups are split by region + multiplier.",
         "# ============================================================",
         ""
