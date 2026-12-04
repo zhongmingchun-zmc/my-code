@@ -1,8 +1,7 @@
-
 /**
  * Mihomo Common Override
  *
- * Version: 1.0.0
+ * Version: 1.1.0
  * Runtime: Sub-Store
  *
  * 功能：
@@ -13,6 +12,7 @@
  * 5. 创建 23 个服务分流策略组
  * 6. 生成完整分流规则
  * 7. 配置 DNS、DoH、Fake-IP
+ * 8. 统一 Mihomo 根级配置和 YAML 输出顺序
  *
  * Sub-Store 文件脚本：
  * 前置操作：从订阅添加节点
@@ -22,16 +22,14 @@
 // =====================================================
 // 1. Mihomo 原始覆写逻辑
 // =====================================================
-
 function main(config) {
-    if (!config || typeof config !== "object") {
+    if (!config || typeof config !== "object" || Array.isArray(config)) {
         return config;
     }
 
     // =================================================
-    // 2. Mihomo 基础配置
-    // =================================================
-
+    // 1.1 Mihomo 基础配置
+    // =====================================================
     Object.assign(config, {
         "mixed-port": 7890,
         "allow-lan": false,
@@ -51,7 +49,6 @@ function main(config) {
     // =================================================
     // 2. 代理组名称
     // =================================================
-
     const proxyGroupName = "🚀 Proxy";
     const directGroupName = "➡️直连";
     const manualGroupName = "🎛️ 手动选择";
@@ -61,7 +58,6 @@ function main(config) {
     // =================================================
     // 3. 地区配置
     // =================================================
-
     const regionConfigs = [
         {
             name: "🇭🇰 香港",
@@ -92,7 +88,6 @@ function main(config) {
     // =================================================
     // 4. 服务分流代理组配置
     // =================================================
-
     const serviceGroupConfigs = [
         { name: "🤖 AI" },
         { name: "▶️ YouTube" },
@@ -121,8 +116,7 @@ function main(config) {
 
     // =================================================
     // 5. 预留策略组名称
-    // =================================================
-
+    // =====================================================
     const reservedGroupNames = new Set([
         proxyGroupName,
         directGroupName,
@@ -141,7 +135,6 @@ function main(config) {
     // =================================================
     // 6. 节点去重与重命名
     // =================================================
-
     const sourceProxies = Array.isArray(config.proxies)
         ? config.proxies
         : [];
@@ -195,7 +188,6 @@ function main(config) {
     // =================================================
     // 7. 创建地区代理组
     // =================================================
-
     const regionGroups = [];
     const regionNames = [];
 
@@ -224,7 +216,6 @@ function main(config) {
     // =================================================
     // 8. 创建直连组
     // =================================================
-
     const directGroup = {
         name: directGroupName,
         type: "url-test",
@@ -236,7 +227,6 @@ function main(config) {
     // =================================================
     // 9. 创建手动选择组
     // =================================================
-
     const nodeTargets = allNodeNames.length > 0
         ? [...allNodeNames]
         : ["DIRECT"];
@@ -250,7 +240,6 @@ function main(config) {
     // =================================================
     // 10. 创建自动选择组
     // =================================================
-
     const autoGroup = {
         name: autoGroupName,
         type: "url-test",
@@ -262,7 +251,6 @@ function main(config) {
     // =================================================
     // 11. 创建故障转移组
     // =================================================
-
     const fallbackGroup = {
         name: fallbackGroupName,
         type: "fallback",
@@ -274,7 +262,6 @@ function main(config) {
     // =================================================
     // 12. 创建 Proxy 主选择组
     // =================================================
-
     const proxyGroup = {
         name: proxyGroupName,
         type: "select",
@@ -292,7 +279,6 @@ function main(config) {
     // =================================================
     // 13. 公共代理选项
     // =================================================
-
     const commonProxies = [
         proxyGroupName,
         directGroupName,
@@ -306,7 +292,6 @@ function main(config) {
     // =================================================
     // 14. 创建服务分流代理组
     // =================================================
-
     const serviceGroups = serviceGroupConfigs.map(item => ({
         name: item.name,
         type: "select",
@@ -317,7 +302,6 @@ function main(config) {
     // =================================================
     // 15. 整体替换原始代理组
     // =================================================
-
     config["proxy-groups"] = [
         proxyGroup,
         directGroup,
@@ -331,7 +315,6 @@ function main(config) {
     // =================================================
     // 16. 分流规则
     // =================================================
-
     config.rules = [
         // 私有网络域名
         "GEOSITE,private,DIRECT",
@@ -497,7 +480,6 @@ function main(config) {
     // =================================================
     // 17. DNS 配置
     // =================================================
-
     config.dns = config.dns || {};
 
     config.dns["respect-rules"] = true;
@@ -527,8 +509,13 @@ function main(config) {
     // =================================================
     // 18. Fake-IP 配置
     // =================================================
+    // 上游未设置 enhanced-mode 时，默认启用 Fake-IP；
+    // 如果上游明确指定 redir-host，则尊重上游设置。
+    if (!config.dns["enhanced-mode"]) {
+        config.dns["enhanced-mode"] = "fake-ip";
+    }
 
-    const dnsMode = String(config.dns["enhanced-mode"] || "fake-ip")
+    const dnsMode = String(config.dns["enhanced-mode"])
         .trim()
         .toLowerCase();
 
@@ -562,13 +549,72 @@ function main(config) {
         }
     }
 
-    return config;
+    // =================================================
+    // 19. 重建配置对象，统一 YAML 输出顺序
+    // =================================================
+    const orderedConfig = {};
+
+    // 第一部分：Mihomo 基础配置
+    const globalConfigKeys = [
+        "mixed-port",
+        "allow-lan",
+        "bind-address",
+        "mode",
+        "log-level",
+        "external-controller",
+        "unified-delay",
+        "tcp-concurrent",
+        "ipv6"
+    ];
+
+    for (const key of globalConfigKeys) {
+        if (Object.prototype.hasOwnProperty.call(config, key)) {
+            orderedConfig[key] = config[key];
+        }
+    }
+
+    // 第二部分：DNS 配置
+    if (Object.prototype.hasOwnProperty.call(config, "dns")) {
+        orderedConfig.dns = config.dns;
+    }
+
+    // 保留其他上游根级配置，放在 DNS 与 proxies 之间，避免丢失字段。
+    // 如 tun、sniffer、profile、geodata-mode 等。
+    const reservedKeys = new Set([
+        ...globalConfigKeys,
+        "dns",
+        "proxies",
+        "proxy-groups",
+        "rules"
+    ]);
+
+    for (const key of Object.keys(config)) {
+        if (!reservedKeys.has(key)) {
+            orderedConfig[key] = config[key];
+        }
+    }
+
+    // 第三部分：代理节点
+    orderedConfig.proxies = Array.isArray(config.proxies)
+        ? config.proxies
+        : [];
+
+    // 第四部分：代理策略组
+    orderedConfig["proxy-groups"] = Array.isArray(config["proxy-groups"])
+        ? config["proxy-groups"]
+        : [];
+
+    // 第五部分：分流规则，确保 rules 是最后一个根级配置
+    orderedConfig.rules = Array.isArray(config.rules)
+        ? config.rules
+        : [];
+
+    return orderedConfig;
 }
 
 // =====================================================
-// 19. Sub-Store 文件脚本适配入口
+// 20. Sub-Store 文件脚本适配入口
 // =====================================================
-
 const source = $content ?? $files?.[0];
 
 if (!source) {
