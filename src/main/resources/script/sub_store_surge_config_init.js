@@ -1,329 +1,598 @@
 /**
- * Surge Common Override
+ * Surge Common Initialization Template
+ * Version: 1.0.0
+ * Runtime: Sub-Store File Script
  *
- * Runtime: Sub-Store
+ * Input: Sub-Store generic YAML containing `proxies: []`
+ * Output: Surge profile text (.conf)
  *
- * 功能：
- * 1. 节点去重、冲突规避与重命名（对齐 Mihomo 模板）
- * 2. 自动识别 6 个地区节点并创建地区策略组
- * 3. 创建 🚀 Proxy 主策略组、➡️直连、🎛️ 手动选择、⚡ 自动选择、🔁 故障转移
- * 4. 创建全部 23 个服务分流策略组
- * 5. 生成完整 Surge [General] / [Proxy] / [Proxy Group] / [Rule] / [Host] / [MITM] 配置
+ * Functions aligned with sub_store_mihomo_config_init.js:
+ * - normalize / deduplicate proxy names
+ * - build main, manual, auto-test and fallback policy groups
+ * - build 23 service policy groups
+ * - build region + multiplier url-test groups
+ * - convert Mihomo GEOSITE/GEOIP routes to Surge RULE-SETs
+ * - output Surge [General], [Proxy], [Proxy Group], [Rule]
  *
- * Sub-Store 文件脚本：
- * 前置操作：从订阅添加节点
- * 当前操作：引用本 Surge 初始化脚本
+ * Compatibility note:
+ * Surge has no Mieru proxy implementation. Mieru nodes are intentionally
+ * skipped and reported; they are not emitted as unusable fake proxies.
  */
 
-const TEST_URL = "https://www.gstatic.com/generate_204";
-const INTERVAL = 180;
+(function () {
+    "use strict";
 
-const PROXY_GROUP_NAME = "🚀 Proxy";
-const DIRECT_GROUP_NAME = "➡️直连";
-const MANUAL_GROUP_NAME = "🎛️ 手动选择";
-const AUTO_GROUP_NAME = "⚡ 自动选择";
-const FALLBACK_GROUP_NAME = "🔁 故障转移";
+    // ============================================================
+    // 1. Read Sub-Store file input
+    // ============================================================
+    const source =
+        (typeof $content === "string" && $content.trim())
+            ? $content
+            : (Array.isArray($files) && $files.length > 0 ? $files[0] : $content);
 
-const REGION_CONFIGS = [
-    { name: "🇭🇰 香港", keywords: ["香港", "HK", "Hong Kong"] },
-    { name: "🇯🇵 日本", keywords: ["日本", "JP", "Japan"] },
-    { name: "🇸🇬 新加坡", keywords: ["新加坡", "SG", "Singapore"] },
-    { name: "🇹🇼 台湾", keywords: ["台湾", "TW", "Taiwan"] },
-    { name: "🇺🇸 美国", keywords: ["美国", "US", "United States"] },
-    { name: "🇬🇧 英国", keywords: ["英国", "UK", "United Kingdom", "London"] }
-];
-
-const SERVICE_GROUP_CONFIGS = [
-    { name: "🤖 AI" },
-    { name: "▶️ YouTube" },
-    { name: "🎵 TikTok", defaultSelected: PROXY_GROUP_NAME },
-    { name: "🎬 Netflix", defaultSelected: PROXY_GROUP_NAME },
-    { name: "🔎 Google" },
-    { name: "🐙 GitHub" },
-    { name: "🍎 Apple-基础服务", defaultSelected: DIRECT_GROUP_NAME },
-    { name: "🍎 Apple" },
-    { name: "💻 Microsoft" },
-    { name: "✈️ Telegram" },
-    { name: "🐦 Twitter" },
-    { name: "📘 Meta" },
-    { name: "🎮 Steam-基础服务", defaultSelected: DIRECT_GROUP_NAME },
-    { name: "🎮 Steam" },
-    { name: "🛍️ Ubisoft-商城" },
-    { name: "🎮 Ubisoft", defaultSelected: DIRECT_GROUP_NAME },
-    { name: "🕹️ PlayStation-基础服务", defaultSelected: PROXY_GROUP_NAME },
-    { name: "🕹️ PlayStation", defaultSelected: PROXY_GROUP_NAME },
-    { name: "⏱️ SpeedTest", defaultSelected: DIRECT_GROUP_NAME },
-    { name: "☁️ CDN", defaultSelected: PROXY_GROUP_NAME },
-    { name: "🌐 国外", defaultSelected: PROXY_GROUP_NAME },
-    { name: "🇨🇳 国内", defaultSelected: DIRECT_GROUP_NAME },
-    { name: "🐟 漏网之鱼", defaultSelected: PROXY_GROUP_NAME }
-];
-
-const RESERVED_GROUP_NAMES = new Set([
-    PROXY_GROUP_NAME,
-    DIRECT_GROUP_NAME,
-    MANUAL_GROUP_NAME,
-    AUTO_GROUP_NAME,
-    FALLBACK_GROUP_NAME,
-    "DIRECT",
-    "REJECT",
-    "REJECT-TINYGIF",
-    "REJECT-DROP",
-    "PASS",
-    ...SERVICE_GROUP_CONFIGS.map(item => item.name),
-    ...REGION_CONFIGS.map(region => region.name)
-]);
-
-function uniqueName(baseName, usedSet) {
-    let candidate = baseName;
-    let index = 2;
-    while (usedSet.has(candidate)) {
-        candidate = `${baseName} (${index})`;
-        index++;
+    if (source === undefined || source === null || source === "") {
+        throw new Error("[Surge Init] 未读取到输入内容，请确认前置操作已输出通用节点 YAML");
     }
-    usedSet.add(candidate);
-    return candidate;
-}
 
-function normalizeNodeName(rawName, usedSet) {
-    const trimmed = String(rawName || "").trim();
-    if (!trimmed) return "";
-    const withSuffix = RESERVED_GROUP_NAMES.has(trimmed) ? `${trimmed} (节点)` : trimmed;
-    return uniqueName(withSuffix, usedSet);
-}
+    let input;
+    try {
+        input = typeof source === "string"
+            ? ProxyUtils.yaml.safeLoad(source)
+            : source;
+    } catch (error) {
+        throw new Error(`[Surge Init] YAML 解析失败：${error && error.message ? error.message : error}`);
+    }
 
-function parseProxyLinesFromText(text) {
-    if (typeof text !== "string" || !text.trim()) return [];
-    const lines = text.split(/\r?\n/);
-    const result = [];
-    let inProxySection = false;
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+        throw new Error("[Surge Init] 输入必须是包含 proxies 数组的 YAML 对象");
+    }
 
-    for (const line of lines) {
-        const s = line.trim();
-        if (!s || s.startsWith("#") || s.startsWith("//") || s.startsWith(";")) continue;
-        if (s.startsWith("[") && s.endsWith("]")) {
-            inProxySection = s.toLowerCase() === "[proxy]";
-            continue;
+    const sourceProxies = Array.isArray(input.proxies) ? input.proxies : [];
+
+    // ============================================================
+    // 2. Global settings and names (kept aligned with Mihomo)
+    // ============================================================
+    const TEST_URL = "https://www.gstatic.com/generate_204";
+    const DIRECT_TEST_URL = "https://www.baidu.com";
+    const TEST_INTERVAL = 180;
+    const RULESET_UPDATE_INTERVAL = 86400;
+
+    const GROUP = {
+        proxy: "🚀 Proxy",
+        direct: "➡️直连",
+        manual: "🎛️ 手动选择",
+        auto: "⚡ 自动选择",
+        fallback: "🔁 故障转移"
+    };
+
+    // Original six regions + Germany/Korea, which are present in the
+    // generic node names supplied for this Surge conversion.
+    const REGION_CONFIGS = [
+        { label: "🇭🇰 香港", pattern: /香港|hong[\s_-]*kong|\bHK\b/i },
+        { label: "🇯🇵 日本", pattern: /日本|japan|\bJP\b/i },
+        { label: "🇸🇬 新加坡", pattern: /新加坡|singapore|\bSG\b/i },
+        { label: "🇹🇼 台湾", pattern: /台湾|台灣|taiwan|\bTW\b/i },
+        { label: "🇺🇸 美国", pattern: /美国|美國|united[\s_-]*states|\bUSA?\b/i },
+        { label: "🇬🇧 英国", pattern: /英国|英國|united[\s_-]*kingdom|\bUK\b|london/i },
+        { label: "🇩🇪 德国", pattern: /德国|德國|germany|german|\bDE\b/i },
+        { label: "🇰🇷 韩国", pattern: /韩国|韓國|south[\s_-]*korea|\bkorea\b|\bKR\b|seoul/i }
+    ];
+
+    // Keep all 23 service policy groups and their original default policies.
+    const SERVICE_GROUPS = [
+        { name: "🤖 AI" },
+        { name: "▶️ YouTube" },
+        { name: "🎵 TikTok", defaultSelected: GROUP.proxy },
+        { name: "🎬 Netflix", defaultSelected: GROUP.proxy },
+        { name: "🔎 Google" },
+        { name: "🐙 GitHub" },
+        { name: "🍎 Apple-基础服务", defaultSelected: GROUP.direct },
+        { name: "🍎 Apple" },
+        { name: "💻 Microsoft" },
+        { name: "✈️ Telegram" },
+        { name: "🐦 Twitter" },
+        { name: "📘 Meta" },
+        { name: "🎮 Steam-基础服务", defaultSelected: GROUP.direct },
+        { name: "🎮 Steam" },
+        { name: "🛍️ Ubisoft-商城" },
+        { name: "🎮 Ubisoft", defaultSelected: GROUP.direct },
+        { name: "🕹️ PlayStation-基础服务", defaultSelected: GROUP.proxy },
+        { name: "🕹️ PlayStation", defaultSelected: GROUP.proxy },
+        { name: "⏱️ SpeedTest", defaultSelected: GROUP.direct },
+        { name: "☁️ CDN", defaultSelected: GROUP.proxy },
+        { name: "🌐 国外", defaultSelected: GROUP.proxy },
+        { name: "🇨🇳 国内", defaultSelected: GROUP.direct },
+        { name: "🐟 漏网之鱼", defaultSelected: GROUP.proxy }
+    ];
+
+    // ============================================================
+    // 3. Helpers
+    // ============================================================
+    function cleanName(value) {
+        return String(value === undefined || value === null ? "" : value)
+            .replace(/[\r\n]/g, " ")
+            .replace(/=/g, "－")
+            .trim();
+    }
+
+    function quoteValue(value) {
+        const text = String(value === undefined || value === null ? "" : value);
+        if (/[\r\n]/.test(text)) {
+            throw new Error("[Surge Init] 节点参数中包含换行符，无法安全生成 Surge 配置");
         }
-        if (inProxySection && s.includes("=")) {
-            const eqIdx = s.indexOf("=");
-            const name = s.slice(0, eqIdx).trim();
-            const rest = s.slice(eqIdx + 1).trim();
-            if (name && rest) {
-                result.push({ name, rest });
+        if (/[",#\s]/.test(text)) {
+            return `"${text.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+        }
+        return text;
+    }
+
+    function addParam(params, key, value) {
+        if (value === undefined || value === null || value === "") return;
+        params.push(`${key}=${quoteValue(value)}`);
+    }
+
+    function firstDefined(object, keys) {
+        for (const key of keys) {
+            if (object && object[key] !== undefined && object[key] !== null && object[key] !== "") {
+                return object[key];
             }
         }
+        return undefined;
     }
-    return result;
-}
 
-function extractProxies() {
-    const usedNames = new Set();
-    const entries = [];
+    function asBoolean(value) {
+        return value === true || value === 1 || ["true", "1", "on", "yes"].includes(String(value).toLowerCase());
+    }
 
-    // 1. 优先使用 Sub-Store 注入的 $proxies，通过 ProxyUtils.produce 转为 Surge 节点行
-    if (typeof $proxies !== "undefined" && Array.isArray($proxies) && $proxies.length > 0) {
-        let producedText = "";
-        try {
-            if (typeof ProxyUtils !== "undefined" && typeof ProxyUtils.produce === "function") {
-                producedText = ProxyUtils.produce($proxies, "Surge") || "";
-            }
-        } catch (e) {
-            console.log(`[Surge Override] ProxyUtils.produce 转换异常：${e.message}`);
+    function normalizeIpVersion(value) {
+        const key = String(value || "").toLowerCase();
+        const mapping = {
+            "ipv4": "v4-only",
+            "ipv4-only": "v4-only",
+            "ipv4-prefer": "prefer-v4",
+            "ipv4-preferred": "prefer-v4",
+            "ipv6": "v6-only",
+            "ipv6-only": "v6-only",
+            "ipv6-prefer": "prefer-v6",
+            "ipv6-preferred": "prefer-v6",
+            "dual": "dual"
+        };
+        return mapping[key] || undefined;
+    }
+
+    function addCommonTlsParams(params, proxy, isReality) {
+        const sni = firstDefined(proxy, ["sni", "servername", "serverName"]);
+        if (sni) addParam(params, "sni", sni);
+
+        if (!isReality && asBoolean(proxy["skip-cert-verify"])) {
+            addParam(params, "skip-cert-verify", "true");
         }
 
-        const parsed = parseProxyLinesFromText(producedText);
-        if (parsed.length > 0) {
-            for (const item of parsed) {
-                const finalName = normalizeNodeName(item.name, usedNames);
-                if (finalName) {
-                    entries.push(`${finalName} = ${item.rest}`);
+        if (proxy.alpn) {
+            const alpn = Array.isArray(proxy.alpn) ? proxy.alpn.join(",") : proxy.alpn;
+            addParam(params, "alpn", alpn);
+        }
+
+        if (proxy["client-fingerprint"]) {
+            const fp = String(proxy["client-fingerprint"]).toLowerCase();
+            // Surge exposes Apple/Chromium fingerprints rather than the
+            // generic Clash label "safari".
+            const mapped = fp === "safari" ? "apple-26" : fp;
+            if (["auto", "apple-26", "chromium-155", "none"].includes(mapped)) {
+                addParam(params, "client-fingerprint", mapped);
+            }
+        }
+
+        const ipVersion = normalizeIpVersion(proxy["ip-version"]);
+        if (ipVersion) addParam(params, "ip-version", ipVersion);
+    }
+
+    function getWsOptions(proxy) {
+        return proxy["ws-opts"] || proxy["ws-options"] || {};
+    }
+
+    function addTransportParams(params, proxy, protocol) {
+        const network = String(proxy.network || "tcp").toLowerCase();
+        const ws = getWsOptions(proxy);
+        const wsPath = firstDefined(ws, ["path", "ws-path"]) || proxy.path;
+        const wsHeaders = ws.headers || ws["headers"] || {};
+
+        if (network === "ws" || network === "websocket" || network === "httpupgrade") {
+            addParam(params, "ws", "true");
+            if (wsPath) addParam(params, "ws-path", wsPath);
+            const headerParts = [];
+            for (const [key, value] of Object.entries(wsHeaders)) {
+                if (value !== undefined && value !== null && value !== "") {
+                    headerParts.push(`${key}:${value}`);
                 }
             }
-            return entries;
-        }
-
-        // 回退：直接从 $proxies 读取 name
-        for (const p of $proxies) {
-            if (!p || typeof p !== "object" || !p.name) continue;
-            const finalName = normalizeNodeName(p.name, usedNames);
-            if (!finalName) continue;
-            if (p.type === "ss" && p.server && p.port && p.cipher && p.password) {
-                entries.push(`${finalName} = ss, ${p.server}, ${p.port}, encrypt-method=${p.cipher}, password=${p.password}, udp-relay=true`);
+            const wsHost = firstDefined(ws, ["host"]) || proxy["ws-host"];
+            if (wsHost && !Object.keys(wsHeaders).some(key => key.toLowerCase() === "host")) {
+                headerParts.push(`Host:${wsHost}`);
             }
+            if (headerParts.length) addParam(params, "ws-headers", headerParts.join("|"));
+            if (network === "httpupgrade") addParam(params, "ws-http-upgrade", "true");
+            return;
         }
-        if (entries.length > 0) return entries;
-    }
 
-    // 2. 若前置内容已是包含 [Proxy] 的 Surge 文本，则提取其中的节点
-    const rawContent = typeof $content !== "undefined" && $content ? $content : (typeof $files !== "undefined" && $files?.[0] ? $files[0] : "");
-    const textParsed = parseProxyLinesFromText(typeof rawContent === "string" ? rawContent : "");
-    for (const item of textParsed) {
-        const finalName = normalizeNodeName(item.name, usedNames);
-        if (finalName) {
-            entries.push(`${finalName} = ${item.rest}`);
+        if (network === "grpc") {
+            if (protocol !== "vless") return;
+            const grpc = proxy["grpc-opts"] || {};
+            addParam(params, "grpc", "true");
+            addParam(params, "grpc-service-name", firstDefined(grpc, ["grpc-service-name", "serviceName", "service-name"]) || proxy["grpc-service-name"]);
+            addParam(params, "grpc-authority", firstDefined(grpc, ["authority"]) || proxy["grpc-authority"]);
+            return;
         }
-    }
-    return entries;
-}
 
-function buildSelectOrder(preferred, baseList) {
-    const ordered = [];
-    if (preferred && baseList.includes(preferred)) {
-        ordered.push(preferred);
-    }
-    for (const item of baseList) {
-        if (!ordered.includes(item)) {
-            ordered.push(item);
+        if (network === "xhttp" || network === "splithttp") {
+            if (protocol !== "vless") return;
+            const xhttp = proxy["xhttp-opts"] || proxy["splithttp-opts"] || {};
+            addParam(params, "xhttp", "true");
+            addParam(params, "xhttp-path", firstDefined(xhttp, ["path"]) || proxy.path);
+            addParam(params, "xhttp-host", firstDefined(xhttp, ["host"]));
+            addParam(params, "xhttp-mode", firstDefined(xhttp, ["mode"]));
         }
     }
-    return ordered;
-}
 
-function buildSurgeConfig(proxyLines) {
-    const nodeNames = proxyLines.map(line => {
-        const idx = line.indexOf("=");
-        return idx > -1 ? line.slice(0, idx).trim() : "";
-    }).filter(Boolean);
+    function convertProxy(proxy) {
+        if (!proxy || typeof proxy !== "object") return { ok: false, reason: "invalid-proxy" };
 
-    const hasNodes = nodeNames.length > 0;
-    const nodeTargets = hasNodes ? nodeNames : ["DIRECT"];
+        const name = cleanName(proxy.name);
+        const host = String(firstDefined(proxy, ["server", "address", "host"]) || "").trim();
+        const port = Number(proxy.port);
+        const type = String(proxy.type || "").toLowerCase();
 
-    // 1. 地区组
-    const regionGroups = [];
-    const regionNames = [];
-    for (const region of REGION_CONFIGS) {
-        const matched = nodeNames.filter(n =>
-            region.keywords.some(kw => n.toLowerCase().includes(kw.toLowerCase()))
-        );
-        if (matched.length === 0) continue;
-        regionGroups.push(`${region.name} = url-test, ${matched.join(", ")}, url=${TEST_URL}, interval=${INTERVAL}, tolerance=100`);
-        regionNames.push(region.name);
+        if (!name || !host || !Number.isInteger(port) || port < 1 || port > 65535) {
+            return { ok: false, reason: "missing-required-field", name, type };
+        }
+
+        const params = [];
+        let surgeType = type;
+        const password = firstDefined(proxy, ["password", "token"]);
+        const uuid = firstDefined(proxy, ["uuid", "id", "username"]);
+
+        switch (type) {
+            case "trojan": {
+                if (!password) return { ok: false, reason: "missing-password", name, type };
+                surgeType = "trojan";
+                addParam(params, "password", password);
+                addCommonTlsParams(params, proxy, false);
+                addTransportParams(params, proxy, surgeType);
+                break;
+            }
+
+            case "anytls": {
+                if (!password) return { ok: false, reason: "missing-password", name, type };
+                surgeType = "anytls";
+                addParam(params, "password", password);
+                if (proxy.reuse !== undefined) addParam(params, "reuse", asBoolean(proxy.reuse) ? "true" : "false");
+                addCommonTlsParams(params, proxy, false);
+                break;
+            }
+
+            case "vless": {
+                if (!uuid) return { ok: false, reason: "missing-uuid", name, type };
+                surgeType = "vless";
+                addParam(params, "username", uuid);
+                if (proxy.flow) addParam(params, "flow", proxy.flow);
+                if (proxy.encryption && proxy.encryption !== "none") addParam(params, "encryption", proxy.encryption);
+
+                const reality = proxy["reality-opts"] || proxy["reality"] || {};
+                const publicKey = firstDefined(reality, ["public-key", "publicKey", "public_key"]);
+                const shortId = firstDefined(reality, ["short-id", "shortId", "short_id"]);
+                if (publicKey) addParam(params, "reality-public-key", publicKey);
+                if (shortId) addParam(params, "reality-short-id", shortId);
+
+                addCommonTlsParams(params, proxy, Boolean(publicKey));
+                if (!publicKey && asBoolean(proxy.tls)) addParam(params, "tls", "true");
+                addTransportParams(params, proxy, surgeType);
+                break;
+            }
+
+            case "vmess": {
+                if (!uuid) return { ok: false, reason: "missing-uuid", name, type };
+                surgeType = "vmess";
+                addParam(params, "username", uuid);
+                if (proxy.cipher) addParam(params, "encrypt-method", proxy.cipher);
+                if (proxy.alterId !== undefined || proxy["alter-id"] !== undefined) {
+                    addParam(params, "alter-id", proxy.alterId !== undefined ? proxy.alterId : proxy["alter-id"]);
+                }
+                if (asBoolean(proxy.tls)) addParam(params, "tls", "true");
+                addCommonTlsParams(params, proxy, false);
+                addTransportParams(params, proxy, surgeType);
+                break;
+            }
+
+            case "ss":
+            case "shadowsocks": {
+                const cipher = firstDefined(proxy, ["cipher", "encrypt-method", "method"]);
+                if (!password || !cipher) return { ok: false, reason: "missing-ss-auth", name, type };
+                surgeType = "ss";
+                addParam(params, "encrypt-method", cipher);
+                addParam(params, "password", password);
+                if (asBoolean(proxy.udp)) addParam(params, "udp-relay", "true");
+                const ssPlugin = String(proxy.plugin || "").toLowerCase();
+                const ssPluginOpts = proxy["plugin-opts"] || proxy["plugin_opts"] || {};
+                if (ssPlugin === "obfs") {
+                    const obfsMode = firstDefined(ssPluginOpts, ["mode", "obfs"]);
+                    const obfsHost = firstDefined(ssPluginOpts, ["host", "obfs-host"]);
+                    const obfsPath = firstDefined(ssPluginOpts, ["path", "obfs-uri"]);
+                    if (obfsMode === "http" || obfsMode === "tls") addParam(params, "obfs", obfsMode);
+                    if (obfsHost) addParam(params, "obfs-host", obfsHost);
+                    if (obfsPath) addParam(params, "obfs-uri", obfsPath);
+                }
+                break;
+            }
+
+            case "socks5":
+            case "socks": {
+                surgeType = "socks5";
+                if (proxy.username) params.push(quoteValue(proxy.username));
+                if (proxy.password) params.push(quoteValue(proxy.password));
+                if (asBoolean(proxy.udp)) addParam(params, "udp-relay", "true");
+                if (asBoolean(proxy.tls)) surgeType = "socks5-tls";
+                addCommonTlsParams(params, proxy, false);
+                break;
+            }
+
+            case "http":
+            case "https": {
+                surgeType = type;
+                if (proxy.username) params.push(quoteValue(proxy.username));
+                if (proxy.password) params.push(quoteValue(proxy.password));
+                if (type === "https") addCommonTlsParams(params, proxy, false);
+                break;
+            }
+
+            case "hysteria2":
+            case "hy2": {
+                if (!password) return { ok: false, reason: "missing-password", name, type };
+                surgeType = "hysteria2";
+                addParam(params, "password", password);
+                addCommonTlsParams(params, proxy, false);
+                const obfs = proxy.obfs || {};
+                const obfsType = typeof obfs === "string" ? obfs : obfs.type;
+                const obfsPassword = firstDefined(proxy, ["obfs-password"]) || (typeof obfs === "object" ? obfs.password : undefined);
+                if (String(obfsType || "").toLowerCase() === "salamander" && obfsPassword) {
+                    addParam(params, "salamander-password", obfsPassword);
+                }
+                if (proxy["download-bandwidth"] !== undefined) addParam(params, "download-bandwidth", proxy["download-bandwidth"]);
+                if (proxy["port-hopping"]) addParam(params, "port-hopping", proxy["port-hopping"]);
+                break;
+            }
+
+            case "tuic":
+            case "tuic-v5": {
+                surgeType = (proxy.token && !proxy.uuid) ? "tuic" : "tuic-v5";
+                if (surgeType === "tuic") {
+                    addParam(params, "token", proxy.token);
+                } else {
+                    if (!uuid || !password) return { ok: false, reason: "missing-tuic-auth", name, type };
+                    addParam(params, "uuid", uuid);
+                    addParam(params, "password", password);
+                }
+                addCommonTlsParams(params, proxy, false);
+                const congestionController = firstDefined(proxy, ["congestion-controller", "congestion_controller"]);
+                if (congestionController) addParam(params, "congestion-controller", congestionController);
+                break;
+            }
+
+            case "snell": {
+                const psk = firstDefined(proxy, ["psk", "password"]);
+                if (!psk) return { ok: false, reason: "missing-psk", name, type };
+                surgeType = "snell";
+                addParam(params, "psk", psk);
+                addParam(params, "version", proxy.version || 5);
+                if (proxy.obfs) addParam(params, "obfs", proxy.obfs);
+                if (proxy["obfs-host"]) addParam(params, "obfs-host", proxy["obfs-host"]);
+                break;
+            }
+
+            // Surge currently has no Mieru implementation. Do not emit an
+            // invalid proxy declaration: report it in the generated header.
+            case "mieru":
+                return { ok: false, reason: "unsupported-protocol", name, type };
+
+            default:
+                return { ok: false, reason: "unsupported-protocol", name, type };
+        }
+
+        // Mihomo's ipv6-prefer / ipv4-prefer are mapped to Surge's
+        // prefer-v6 / prefer-v4 proxy connection preference.
+        const ipVersion = normalizeIpVersion(proxy["ip-version"]);
+        if (ipVersion && !params.some(item => item.startsWith("ip-version="))) {
+            addParam(params, "ip-version", ipVersion);
+        }
+
+        if (asBoolean(proxy["block-quic"])) addParam(params, "block-quic", "true");
+
+        const line = `${name} = ${surgeType}, ${host}, ${port}${params.length ? ", " + params.join(", ") : ""}`;
+        return { ok: true, name, line, type };
     }
 
-    // 2. 基础策略组
-    const directGroupLine = `${DIRECT_GROUP_NAME} = select, DIRECT`;
-    const manualGroupLine = `${MANUAL_GROUP_NAME} = select, ${nodeTargets.join(", ")}`;
-    const autoGroupLine = hasNodes
-        ? `${AUTO_GROUP_NAME} = url-test, ${nodeNames.join(", ")}, url=${TEST_URL}, interval=${INTERVAL}, tolerance=100`
-        : `${AUTO_GROUP_NAME} = select, DIRECT`;
-    const fallbackGroupLine = hasNodes
-        ? `${FALLBACK_GROUP_NAME} = fallback, ${nodeNames.join(", ")}, url=${TEST_URL}, interval=${INTERVAL}`
-        : `${FALLBACK_GROUP_NAME} = select, DIRECT`;
+    function parseMultiplier(name) {
+        const match = String(name).match(/(?:倍率|rate)\s*[:：=]\s*(\d+(?:\.\d+)?)/i);
+        if (!match) return "1";
+        const value = Number(match[1]);
+        if (!Number.isFinite(value) || value <= 0) return "1";
+        return String(Number(value.toFixed(4)));
+    }
 
-    // 3. 主代理组与公共选项
-    const proxyChoices = [
-        AUTO_GROUP_NAME,
-        DIRECT_GROUP_NAME,
-        MANUAL_GROUP_NAME,
-        FALLBACK_GROUP_NAME,
+    function ruleSet(url, policy) {
+        return `RULE-SET,${url},${policy},update-interval=${RULESET_UPDATE_INTERVAL}`;
+    }
+
+    // ============================================================
+    // 4. Convert generic proxy objects to Surge [Proxy] lines
+    // ============================================================
+    const usedNames = new Set();
+    const convertedProxies = [];
+    const skippedProxies = [];
+
+    function uniqueName(name) {
+        let output = name;
+        let suffix = 2;
+        while (usedNames.has(output)) {
+            output = `${name} (${suffix})`;
+            suffix += 1;
+        }
+        usedNames.add(output);
+        return output;
+    }
+
+    for (const proxy of sourceProxies) {
+        const converted = convertProxy(proxy);
+        if (!converted.ok) {
+            skippedProxies.push({
+                name: cleanName(proxy && proxy.name) || "(unnamed)",
+                type: String((proxy && proxy.type) || "unknown"),
+                reason: converted.reason
+            });
+            continue;
+        }
+
+        const finalName = uniqueName(converted.name);
+        let line = converted.line;
+        if (finalName !== converted.name) {
+            line = `${finalName}${line.slice(converted.name.length)}`;
+        }
+
+        convertedProxies.push({
+            name: finalName,
+            line,
+            originalName: cleanName(proxy.name),
+            multiplier: parseMultiplier(proxy.name)
+        });
+    }
+
+    const proxyNames = convertedProxies.map(item => item.name);
+    const nodeTargets = proxyNames.length ? proxyNames : ["DIRECT"];
+
+    // ============================================================
+    // 5. Region + multiplier groups
+    // ============================================================
+    const regionBuckets = new Map();
+
+    for (const item of convertedProxies) {
+        const region = REGION_CONFIGS.find(entry => entry.pattern.test(item.originalName));
+        if (!region) continue;
+
+        const key = `${region.label}||${item.multiplier}`;
+        if (!regionBuckets.has(key)) {
+            regionBuckets.set(key, {
+                region: region.label,
+                multiplier: item.multiplier,
+                proxies: []
+            });
+        }
+        regionBuckets.get(key).proxies.push(item.name);
+    }
+
+    const regionGroups = Array.from(regionBuckets.values()).sort((a, b) => {
+        const regionIndexA = REGION_CONFIGS.findIndex(item => item.label === a.region);
+        const regionIndexB = REGION_CONFIGS.findIndex(item => item.label === b.region);
+        if (regionIndexA !== regionIndexB) return regionIndexA - regionIndexB;
+        return Number(a.multiplier) - Number(b.multiplier);
+    }).map(bucket => ({
+        name: `${bucket.region} [倍率:${bucket.multiplier}]`,
+        proxies: bucket.proxies
+    }));
+
+    const regionGroupNames = regionGroups.map(item => item.name);
+
+    // ============================================================
+    // 6. Proxy groups (same group inventory/defaults as Mihomo)
+    // ============================================================
+    const allCommonTargets = [
+        GROUP.proxy,
+        GROUP.direct,
+        GROUP.manual,
+        GROUP.auto,
+        GROUP.fallback,
         "REJECT",
-        ...regionNames
-    ];
-    const proxyGroupLine = `${PROXY_GROUP_NAME} = select, ${proxyChoices.join(", ")}`;
-
-    const commonChoices = [
-        PROXY_GROUP_NAME,
-        DIRECT_GROUP_NAME,
-        MANUAL_GROUP_NAME,
-        AUTO_GROUP_NAME,
-        FALLBACK_GROUP_NAME,
-        "REJECT",
-        ...regionNames
+        ...regionGroupNames
     ];
 
-    // 4. 23 个服务分流组
-    const serviceGroupLines = SERVICE_GROUP_CONFIGS.map(item => {
-        const defaultPolicy = item.defaultSelected || PROXY_GROUP_NAME;
-        const choices = buildSelectOrder(defaultPolicy, commonChoices);
-        return `${item.name} = select, ${choices.join(", ")}`;
-    });
+    function reorderWithDefault(defaultPolicy, entries) {
+        const unique = [];
+        for (const value of entries) {
+            if (!unique.includes(value)) unique.push(value);
+        }
+        if (!defaultPolicy || !unique.includes(defaultPolicy)) return unique;
+        return [defaultPolicy, ...unique.filter(value => value !== defaultPolicy)];
+    }
 
-    const proxyGroupSection = [
-        proxyGroupLine,
-        directGroupLine,
-        manualGroupLine,
-        autoGroupLine,
-        fallbackGroupLine,
-        ...serviceGroupLines,
-        ...regionGroups
-    ].join("\n");
+    const proxyGroupLines = [];
+    proxyGroupLines.push(`${GROUP.proxy} = select, ${reorderWithDefault(GROUP.auto, [
+        GROUP.direct, GROUP.manual, GROUP.auto, GROUP.fallback, "REJECT", ...regionGroupNames
+    ]).join(", ")}`);
+    proxyGroupLines.push(`${GROUP.direct} = url-test, DIRECT, interval=${TEST_INTERVAL}`);
+    proxyGroupLines.push(`${GROUP.manual} = select, ${nodeTargets.join(", ")}`);
+    proxyGroupLines.push(`${GROUP.auto} = url-test, ${nodeTargets.join(", ")}, interval=${TEST_INTERVAL}`);
+    proxyGroupLines.push(`${GROUP.fallback} = fallback, ${nodeTargets.join(", ")}, interval=${TEST_INTERVAL}`);
 
-    const proxySection = hasNodes ? proxyLines.join("\n") : "";
+    for (const service of SERVICE_GROUPS) {
+        const defaultPolicy = service.defaultSelected || GROUP.proxy;
+        const members = reorderWithDefault(defaultPolicy, allCommonTargets);
+        proxyGroupLines.push(`${service.name} = select, ${members.join(", ")}`);
+    }
 
-    const generalSection = [
-        "loglevel = notify",
-        "bypass-system = true",
-        "skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, localhost, *.local, captive.apple.com",
-        "bypass-tun = 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4",
-        "dns-server = 223.5.5.5, 119.29.29.29, https://dns.google/dns-query, https://cloudflare-dns.com/dns-query",
-        "encrypted-dns-follow-direct = false",
-        "hijack-dns = 8.8.8.8:53, 8.8.4.4:53",
+    for (const regionGroup of regionGroups) {
+        proxyGroupLines.push(`${regionGroup.name} = url-test, ${regionGroup.proxies.join(", ")}, interval=${TEST_INTERVAL}`);
+    }
+
+    // ============================================================
+    // 7. Surge [General] and DNS
+    // ============================================================
+    // Surge does not implement Mihomo's nameserver-policy/geosite split DNS
+    // as a direct profile option. Preserve the same bootstrap DNS and main
+    // DoH resolvers; encrypted DNS follows the policy/rule outbound mode.
+    // always-real-ip approximates a subset of Mihomo's fake-ip-filter.
+    const generalLines = [
+        "[General]",
+        "dns-server = 223.5.5.5, 119.29.29.29",
+        "encrypted-dns-server = https://dns.google/dns-query, https://cloudflare-dns.com/dns-query",
+        "encrypted-dns-follow-outbound-mode = true",
         "ipv6 = true",
-        "udp-policy-not-supported-behaviour = DIRECT",
-        "include-local-net = false",
-        "include-all-networks = false"
-    ].join("\n");
+        "allow-wifi-access = false",
+        `internet-test-url = ${DIRECT_TEST_URL}`,
+        `proxy-test-url = ${TEST_URL}`,
+        "test-timeout = 5",
+        "always-real-ip = *.lan, *.local, *.home.arpa, localhost, *.stun.playstation.net, *.turn.playstation.net, *.sonyentertainmentnetwork.com, *.msftncsi.com, *.msftconnecttest.com"
+    ];
 
-    const rulesSection = [
-        "# 私有网络域名与局域网",
-        "DOMAIN-SUFFIX,local,DIRECT",
-        "DOMAIN-SUFFIX,lan,DIRECT",
-        "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
-        "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
-        "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
-        "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
-        "IP-CIDR6,fc00::/7,DIRECT,no-resolve",
-        "IP-CIDR6,fe80::/10,DIRECT,no-resolve",
+    // ============================================================
+    // 8. Surge [Rule] - preserve original rule order and policies
+    // ============================================================
+    const geo = name => `https://surge.bojin.co/geosite/${name}`;
+    const bm = name => `https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/${name}/${name}.list`;
 
-        "# AI",
-        "DOMAIN-SUFFIX,openai.com,🤖 AI",
-        "DOMAIN-SUFFIX,oaistatic.com,🤖 AI",
-        "DOMAIN-SUFFIX,oaiusercontent.com,🤖 AI",
-        "DOMAIN-SUFFIX,chatgpt.com,🤖 AI",
-        "DOMAIN-SUFFIX,claude.ai,🤖 AI",
-        "DOMAIN-SUFFIX,anthropic.com,🤖 AI",
-        "DOMAIN-SUFFIX,gemini.google.com,🤖 AI",
-        "DOMAIN-SUFFIX,aistudio.google.com,🤖 AI",
-        "DOMAIN-SUFFIX,perplexity.ai,🤖 AI",
-        "DOMAIN-KEYWORD,openai,🤖 AI",
+    const rules = [
+        // Private / LAN (built-in LAN + GeoSite private list)
+        "RULE-SET,LAN,DIRECT",
+        ruleSet(geo("private"), "DIRECT"),
 
-        "# YouTube",
-        "DOMAIN-SUFFIX,youtube.com,▶️ YouTube",
-        "DOMAIN-SUFFIX,youtu.be,▶️ YouTube",
-        "DOMAIN-SUFFIX,googlevideo.com,▶️ YouTube",
-        "DOMAIN-SUFFIX,ytimg.com,▶️ YouTube",
-        "DOMAIN-SUFFIX,ggpht.com,▶️ YouTube",
+        // AI
+        ruleSet(geo("category-ai-!cn"), "🤖 AI"),
 
-        "# TikTok",
-        "DOMAIN-SUFFIX,tiktok.com,🎵 TikTok",
-        "DOMAIN-SUFFIX,tiktokv.com,🎵 TikTok",
-        "DOMAIN-SUFFIX,byteoversea.com,🎵 TikTok",
-        "DOMAIN-SUFFIX,ibytedtos.com,🎵 TikTok",
-        "DOMAIN-KEYWORD,tiktok,🎵 TikTok",
+        // YouTube
+        ruleSet(geo("youtube"), "▶️ YouTube"),
 
-        "# Netflix",
-        "DOMAIN-SUFFIX,netflix.com,🎬 Netflix",
-        "DOMAIN-SUFFIX,nflxvideo.net,🎬 Netflix",
-        "DOMAIN-SUFFIX,nflxext.com,🎬 Netflix",
-        "DOMAIN-SUFFIX,nflxso.net,🎬 Netflix",
-        "DOMAIN-KEYWORD,netflix,🎬 Netflix",
+        // TikTok
+        ruleSet(geo("tiktok"), "🎵 TikTok"),
 
-        "# Google",
-        "DOMAIN-SUFFIX,google.com,🔎 Google",
-        "DOMAIN-SUFFIX,googleusercontent.com,🔎 Google",
-        "DOMAIN-SUFFIX,gstatic.com,🔎 Google",
-        "DOMAIN-SUFFIX,googleapis.com,🔎 Google",
-        "DOMAIN-SUFFIX,gvt1.com,🔎 Google",
-        "DOMAIN-SUFFIX,gvt2.com,🔎 Google",
+        // Netflix (GeoSite + IP/domain list to cover Mihomo's GEOIP intent)
+        ruleSet(geo("netflix"), "🎬 Netflix"),
+        ruleSet(bm("Netflix"), "🎬 Netflix"),
 
-        "# GitHub",
-        "DOMAIN-SUFFIX,github.com,🐙 GitHub",
-        "DOMAIN-SUFFIX,githubusercontent.com,🐙 GitHub",
-        "DOMAIN-SUFFIX,githubassets.com,🐙 GitHub",
-        "DOMAIN-SUFFIX,ghcr.io,🐙 GitHub",
+        // Google
+        ruleSet(geo("google"), "🔎 Google"),
+        ruleSet(bm("Google"), "🔎 Google"),
 
-        "# Apple 基础服务",
+        // GitHub
+        ruleSet(geo("github"), "🐙 GitHub"),
+
+        // Apple - system / push / China services
         "DOMAIN-SUFFIX,push.apple.com,🍎 Apple-基础服务",
         "DOMAIN-SUFFIX,push-apple.com,🍎 Apple-基础服务",
         "DOMAIN-SUFFIX,apple.com.cn,🍎 Apple-基础服务",
@@ -335,22 +604,15 @@ function buildSurgeConfig(proxyLines) {
         "DOMAIN-SUFFIX,time-macos.apple.com,🍎 Apple-基础服务",
         "DOMAIN-KEYWORD,iosapps,🍎 Apple-基础服务",
 
-        "# Apple",
+        // Apple
         "DOMAIN-KEYWORD,apple,🍎 Apple",
 
-        "# Microsoft",
-        "DOMAIN-SUFFIX,microsoft.com,💻 Microsoft",
-        "DOMAIN-SUFFIX,windows.com,💻 Microsoft",
-        "DOMAIN-SUFFIX,windowsupdate.com,💻 Microsoft",
-        "DOMAIN-SUFFIX,live.com,💻 Microsoft",
-        "DOMAIN-SUFFIX,office.com,💻 Microsoft",
-        "DOMAIN-SUFFIX,office365.com,💻 Microsoft",
-        "DOMAIN-SUFFIX,xboxlive.com,💻 Microsoft",
+        // Microsoft
+        ruleSet(geo("microsoft"), "💻 Microsoft"),
 
-        "# Telegram",
-        "DOMAIN-SUFFIX,telegram.org,✈️ Telegram",
-        "DOMAIN-SUFFIX,t.me,✈️ Telegram",
-        "DOMAIN-SUFFIX,tdesktop.com,✈️ Telegram",
+        // Telegram (GeoSite + maintained Surge rule list + explicit original CIDRs)
+        ruleSet(geo("telegram"), "✈️ Telegram"),
+        ruleSet(bm("Telegram"), "✈️ Telegram"),
         "IP-CIDR,91.105.192.0/23,✈️ Telegram,no-resolve",
         "IP-CIDR,91.108.4.0/22,✈️ Telegram,no-resolve",
         "IP-CIDR,91.108.8.0/22,✈️ Telegram,no-resolve",
@@ -366,52 +628,46 @@ function buildSurgeConfig(proxyLines) {
         "IP-CIDR6,2001:b28:f23f::/48,✈️ Telegram,no-resolve",
         "IP-CIDR6,2a0a:f280::/32,✈️ Telegram,no-resolve",
 
-        "# Twitter / X",
-        "DOMAIN-SUFFIX,twitter.com,🐦 Twitter",
-        "DOMAIN-SUFFIX,x.com,🐦 Twitter",
-        "DOMAIN-SUFFIX,twimg.com,🐦 Twitter",
-        "DOMAIN-SUFFIX,t.co,🐦 Twitter",
+        // Twitter / X
+        ruleSet(geo("twitter"), "🐦 Twitter"),
+        ruleSet(bm("Twitter"), "🐦 Twitter"),
 
-        "# Meta",
-        "DOMAIN-SUFFIX,facebook.com,📘 Meta",
-        "DOMAIN-SUFFIX,fbcdn.net,📘 Meta",
-        "DOMAIN-SUFFIX,instagram.com,📘 Meta",
-        "DOMAIN-SUFFIX,cdninstagram.com,📘 Meta",
-        "DOMAIN-SUFFIX,whatsapp.com,📘 Meta",
-        "DOMAIN-SUFFIX,threads.net,📘 Meta",
+        // Meta / Facebook
+        ruleSet(geo("meta"), "📘 Meta"),
+        ruleSet(bm("Facebook"), "📘 Meta"),
 
-        "# Steam 基础服务",
+        // Steam basic services
         "DOMAIN,steamcdn-a.akamaihd.net,🎮 Steam-基础服务",
         "DOMAIN-SUFFIX,steamcontent.com,🎮 Steam-基础服务",
         "DOMAIN-SUFFIX,steamserver.net,🎮 Steam-基础服务",
         "DOMAIN-SUFFIX,oss-accelerate.aliyuncs.com,🎮 Steam-基础服务",
 
-        "# Steam",
+        // Steam
+        ruleSet(geo("steam"), "🎮 Steam"),
         "DOMAIN-KEYWORD,steam,🎮 Steam",
 
-        "# Ubisoft 商城",
+        // Ubisoft Store
         "DOMAIN,store.ubi.com,🛍️ Ubisoft-商城",
         "DOMAIN,store.ubisoft.com,🛍️ Ubisoft-商城",
         "DOMAIN,store-sessions.ecom.ubi.com,🛍️ Ubisoft-商城",
         "DOMAIN-KEYWORD,uplay-savegames,🛍️ Ubisoft-商城",
 
-        "# Ubisoft",
+        // Ubisoft
         "DOMAIN-KEYWORD,ubi,🎮 Ubisoft",
         "DOMAIN-KEYWORD,ubisoft,🎮 Ubisoft",
 
-        "# PlayStation 基础服务",
+        // PlayStation base services / NAT connectivity
         "DOMAIN,ena.net.playstation.net,🕹️ PlayStation-基础服务",
         "DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation-基础服务",
 
-        "# PlayStation",
+        // PlayStation
         "DOMAIN-KEYWORD,playstation,🕹️ PlayStation",
 
-        "# SpeedTest",
-        "DOMAIN-SUFFIX,speedtest.net,⏱️ SpeedTest",
-        "DOMAIN-SUFFIX,ooklaserver.net,⏱️ SpeedTest",
+        // SpeedTest
+        ruleSet(geo("speedtest"), "⏱️ SpeedTest"),
         "DOMAIN-KEYWORD,speedtest,⏱️ SpeedTest",
 
-        "# DNS 泄露与 IP 检测网站",
+        // DNS leak / IP check services
         "DOMAIN-SUFFIX,browserleaks.com,🌐 国外",
         "DOMAIN-SUFFIX,browserleaks.org,🌐 国外",
         "DOMAIN-KEYWORD,browserleaks,🌐 国外",
@@ -424,7 +680,7 @@ function buildSurgeConfig(proxyLines) {
         "DOMAIN-SUFFIX,ipwho.is,🌐 国外",
         "DOMAIN-SUFFIX,ipapi.is,🌐 国外",
 
-        "# 国外 CDN",
+        // CDN
         "DOMAIN-SUFFIX,akamai.net,☁️ CDN",
         "DOMAIN-SUFFIX,akamaihd.net,☁️ CDN",
         "DOMAIN-SUFFIX,akamaized.net,☁️ CDN",
@@ -460,51 +716,65 @@ function buildSurgeConfig(proxyLines) {
         "DOMAIN-SUFFIX,cdn77.org,☁️ CDN",
         "DOMAIN-SUFFIX,hwcdn.net,☁️ CDN",
 
-        "# 国内常见域名与 GEOIP",
-        "DOMAIN-SUFFIX,cn,🇨🇳 国内",
+        // Non-CN geolocation domains (GeoSite-compatible rule bundle)
+        ruleSet(geo("geolocation-!cn"), "🌐 国外"),
+
+        // China
+        ruleSet(geo("cn"), "🇨🇳 国内"),
         "GEOIP,CN,🇨🇳 国内,no-resolve",
 
-        "# 最终兜底",
-        `FINAL,${PROXY_GROUP_NAME},dns-failed`
-    ].join("\n");
+        // Final fallback
+        "FINAL,🐟 漏网之鱼"
+    ];
 
-    const hostSection = [
-        "# 国内 DNS 解析指定，避免被代理或污染",
-        "dns.alidns.com = server:223.5.5.5",
-        "doh.pub = server:119.29.29.29",
-        "223.5.5.5 = 223.5.5.5",
-        "119.29.29.29 = 119.29.29.29"
-    ].join("\n");
+    // ============================================================
+    // 9. Compose complete Surge profile
+    // ============================================================
+    const output = [];
 
-    const mitmSection = [
-        "skip-server-cert-verify = false"
-    ].join("\n");
-
-    return [
-        "[General]",
-        generalSection,
-        "",
-        "[Proxy]",
-        proxySection,
-        "",
-        "[Proxy Group]",
-        proxyGroupSection,
-        "",
-        "[Rule]",
-        rulesSection,
-        "",
-        "[Host]",
-        hostSection,
-        "",
-        "[MITM]",
-        mitmSection,
+    output.push(
+        "# ============================================================",
+        "# Surge profile generated by Sub-Store",
+        "# Template: sub_store_surge_config_init.js",
+        "# Version: 1.0.0",
+        `# Supported proxies: ${convertedProxies.length}`,
+        `# Skipped proxies: ${skippedProxies.length}`,
+        "# Region groups are split by region + multiplier.",
+        "# ============================================================",
         ""
-    ].join("\n");
-}
+    );
 
-const proxyLines = extractProxies();
-$content = buildSurgeConfig(proxyLines);
+    if (skippedProxies.length > 0) {
+        output.push("# Unsupported / invalid proxies (not imported):");
+        for (const item of skippedProxies) {
+            output.push(`# - ${item.name} (type=${item.type}, reason=${item.reason})`);
+        }
+        output.push("");
+    }
 
-console.log("[Surge Override] 配置生成成功");
-console.log(`[Surge Override] 节点数量：${proxyLines.length}`);
-console.log(`[Surge Override] 策略组数量：${1 + 4 + SERVICE_GROUP_CONFIGS.length}（含地区组见输出）`);
+    output.push(...generalLines, "");
+
+    output.push("[Proxy]");
+    if (convertedProxies.length > 0) {
+        for (const item of convertedProxies) output.push(item.line);
+    } else {
+        output.push("# No Surge-supported proxy nodes were found.");
+    }
+    output.push("");
+
+    output.push("[Proxy Group]");
+    output.push(...proxyGroupLines, "");
+
+    output.push("[Rule]");
+    output.push(...rules, "");
+
+    $content = output.join("\n");
+
+    console.log("[Surge Init] Surge profile generated");
+    console.log(`[Surge Init] Input proxies: ${sourceProxies.length}`);
+    console.log(`[Surge Init] Supported proxies: ${convertedProxies.length}`);
+    console.log(`[Surge Init] Skipped proxies: ${skippedProxies.length}`);
+    console.log(`[Surge Init] Region + multiplier groups: ${regionGroups.length}`);
+    console.log(`[Surge Init] Service groups: ${SERVICE_GROUPS.length}`);
+    console.log(`[Surge Init] Routing rules: ${rules.length}`);
+})();
