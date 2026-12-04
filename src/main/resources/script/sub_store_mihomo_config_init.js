@@ -54,6 +54,8 @@ function main(config) {
     const manualGroupName = "🎛️ 手动选择";
     const autoGroupName = "⚡ 自动选择";
     const fallbackGroupName = "🔁 故障转移";
+    const deepHongKongGroupName = "🇭🇰深港专线组";
+    const deepHongKongPattern = /^深港专线\d*(?:\[[^\]]+\])+$/;
 
     // =================================================
     // 3. 地区配置
@@ -133,6 +135,7 @@ function main(config) {
         "REJECT-DROP",
         "PASS",
         "COMPATIBLE",
+        deepHongKongGroupName,
         ...serviceGroupConfigs.map(item => item.name),
         ...regionConfigs.map(region => region.name)
     ]);
@@ -195,9 +198,16 @@ function main(config) {
     // =================================================
     const regionGroups = [];
     const regionNames = [];
+    const dedicatedGroups = [];
+    const dedicatedGroupNames = [];
+    const deepHongKongNodeNames = allNodeNames.filter(nodeName =>
+        deepHongKongPattern.test(nodeName)
+    );
+    const deepHongKongNodeSet = new Set(deepHongKongNodeNames);
 
     for (const region of regionConfigs) {
         const matchedNodes = allNodeNames.filter(nodeName =>
+            !deepHongKongNodeSet.has(nodeName) &&
             region.keywords.some(keyword =>
                 nodeName.toLowerCase().includes(keyword.toLowerCase())
             )
@@ -216,6 +226,18 @@ function main(config) {
         });
 
         regionNames.push(region.name);
+    }
+
+    if (deepHongKongNodeNames.length > 0) {
+        dedicatedGroups.push({
+            name: deepHongKongGroupName,
+            type: "url-test",
+            proxies: deepHongKongNodeNames,
+            url: testUrl,
+            interval: interval
+        });
+
+        dedicatedGroupNames.push(deepHongKongGroupName);
     }
 
     // =================================================
@@ -276,7 +298,8 @@ function main(config) {
             autoGroupName,
             fallbackGroupName,
             "REJECT",
-            ...regionNames
+            ...regionNames,
+            ...dedicatedGroupNames
         ],
         "default-selected": autoGroupName
     };
@@ -291,7 +314,8 @@ function main(config) {
         autoGroupName,
         fallbackGroupName,
         "REJECT",
-        ...regionNames
+        ...regionNames,
+        ...dedicatedGroupNames
     ];
 
     // =================================================
@@ -314,7 +338,8 @@ function main(config) {
         autoGroup,
         fallbackGroup,
         ...serviceGroups,
-        ...regionGroups
+        ...regionGroups,
+        ...dedicatedGroups
     ];
 
     // =================================================
