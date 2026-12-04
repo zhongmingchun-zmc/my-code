@@ -28,6 +28,22 @@ function main(config) {
         return config;
     }
 
+    // =================================================
+    // 2. Mihomo 基础配置
+    // =================================================
+
+    Object.assign(config, {
+        "mixed-port": 7890,
+        "allow-lan": false,
+        "bind-address": "*",
+        "mode": "rule",
+        "log-level": "info",
+        "external-controller": "127.0.0.1:9090",
+        "unified-delay": true,
+        "tcp-concurrent": true,
+        "ipv6": true
+    });
+
     const testUrl = "https://www.gstatic.com/generate_204";
     const directTestUrl = "https://www.baidu.com";
     const interval = 180;
