@@ -1160,6 +1160,10 @@ function main(input) {
         ],
         route: route,
         experimental: {
+            clash_api: {
+                external_controller: "127.0.0.1:9090",
+                secret: ""
+            },
             cache_file: {
                 enabled: true
             }
