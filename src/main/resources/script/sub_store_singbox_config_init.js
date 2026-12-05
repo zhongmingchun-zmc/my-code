@@ -22,6 +22,12 @@ function main(input) {
         ? input
         : (Array.isArray(sourceConfig.outbounds) ? sourceConfig.outbounds : []);
 
+    if (sourceOutbounds.length === 0) {
+        throw new Error(
+            "[Sing-box Init] 输入未包含 outbounds 节点，请确认前置步骤输出的是 sing-box 格式（outbounds），而不是 Mihomo 的 proxies。"
+        );
+    }
+
     const testUrl = "https://www.gstatic.com/generate_204";
     const interval = "180s";
     const ruleSetHttpClientTag = "rule-set-download";

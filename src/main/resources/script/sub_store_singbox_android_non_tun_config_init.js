@@ -10,6 +10,7 @@
  * 用途：
  * - Android 官方 Sing-box SFA 的非 TUN 诊断配置
  * - 不创建 Android VPN/TUN，只监听 127.0.0.1:7890
+ * - 仅用于诊断，无法让 Android 客户端整机代理上网；生产环境请使用 sub_store_singbox_config_init.js
  * - 节点、地区组、服务组、DNS 和分流规则与 sub_store_singbox_config_init.js 保持一致
  * - 节点为 sing-box 原生格式，直接透传，不再做 Mihomo 转换
  */
@@ -20,6 +21,12 @@ function main(input) {
     const sourceOutbounds = Array.isArray(input)
         ? input
         : (Array.isArray(sourceConfig.outbounds) ? sourceConfig.outbounds : []);
+
+    if (sourceOutbounds.length === 0) {
+        throw new Error(
+            "[Sing-box Android Non-TUN] 输入未包含 outbounds 节点，请确认前置步骤输出的是 sing-box 格式（outbounds），而不是 Mihomo 的 proxies。"
+        );
+    }
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const interval = "180s";
