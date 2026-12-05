@@ -38,6 +38,7 @@ function main(input) {
     }
 
     const testUrl = "https://www.gstatic.com/generate_204";
+    const directTestUrl = "https://www.baidu.com";
     const interval = "180s";
     const ruleSetHttpClientTag = "rule-set-download";
     // sing-box 1.14.7 不认识 1.15.0 新增的 tls.certificate_sha256，
@@ -461,6 +462,9 @@ function main(input) {
         usedTags.add(fixedTag);
     }
 
+    // 内部直连出站，供 ➡️直连 选择器组引用
+    const directOutboundTag = uniqueGroupTag("DIRECT");
+
     // =================================================
     // 7. Sing-box outbound 直通
     // 输入已是 sing-box 格式 outbounds，原样保留节点字段；
@@ -554,9 +558,19 @@ function main(input) {
         ? [...allNodeTags]
         : [directGroupName];
 
-    const directGroup = {
+    const directOutbound = {
         type: "direct",
-        tag: directGroupName
+        tag: directOutboundTag
+    };
+
+    const directGroup = {
+        type: "urltest",
+        tag: directGroupName,
+        outbounds: [directOutboundTag],
+        url: directTestUrl,
+        interval: interval,
+        tolerance: 50,
+        interrupt_exist_connections: true
     };
 
     const manualGroup = {
@@ -1126,9 +1140,10 @@ function main(input) {
             proxyGroup,
             directGroup,
             manualGroup,
-            ...serviceGroups,
             ...finalRegionGroups,
+            ...serviceGroups,
             rejectOutbound,
+            directOutbound,
             ...nodeOutbounds
         ],
         route: route,

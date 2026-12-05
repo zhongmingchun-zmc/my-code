@@ -8,6 +8,7 @@ function main(config) {
     // =========================
 
     const testUrl = "https://www.gstatic.com/generate_204";
+    const directTestUrl = "https://www.baidu.com";
     const interval = "180s";
     const ruleSetHttpClientTag = "rule-set-download";
 
@@ -67,6 +68,7 @@ function main(config) {
     const manualGroupName = uniqueTag("🎛️ 手动选择");
     const proxyGroupName = uniqueTag("🚀 Proxy");
     const rejectTag = uniqueTag("REJECT");
+    const directOutboundTag = uniqueTag("DIRECT");
 
     // =========================
     // 3. 创建地区代理组
@@ -152,9 +154,19 @@ function main(config) {
         ? [...allNodeNames]
         : [directGroupName];
 
-    const directGroup = {
+    const directOutbound = {
         type: "direct",
-        tag: directGroupName
+        tag: directOutboundTag
+    };
+
+    const directGroup = {
+        type: "urltest",
+        tag: directGroupName,
+        outbounds: [directOutboundTag],
+        url: directTestUrl,
+        interval: interval,
+        tolerance: 50,
+        interrupt_exist_connections: true
     };
 
     const manualGroup = {
@@ -254,9 +266,10 @@ function main(config) {
         proxyGroup,
         directGroup,
         manualGroup,
-        ...serviceGroups,
         ...regionGroups,
+        ...serviceGroups,
         rejectOutbound,
+        directOutbound,
         ...nodeOutbounds
     ];
 

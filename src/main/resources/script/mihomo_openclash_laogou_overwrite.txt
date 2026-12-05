@@ -244,6 +244,14 @@ ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Arra
 
 
 # ==========================================
+# 代理组顺序：Proxy、直连、手动选择、地区组、服务组
+# ==========================================
+
+[Overwrite]
+ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then; base_names = ['🚀 Proxy','➡️直连','🎛️ 手动选择']; base = Value['proxy-groups'].select { |g| g.is_a?(Hash) && base_names.include?(g['name']) }; regions = Value['proxy-groups'].select { |g| g.is_a?(Hash) && g['type'] == 'url-test' && g['name'] != '➡️直连' }; services = Value['proxy-groups'].select { |g| g.is_a?(Hash) && !base.include?(g) && !regions.include?(g) }; Value['proxy-groups'] = base + regions + services; end"
+
+
+# ==========================================
 # 地区代理组最终关键词复核
 # 每组只保留名称命中“地区名”或“地区码”的节点；
 # 过滤后为空的地区组会删除，并同步清理其他组中的引用。

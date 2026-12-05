@@ -314,8 +314,8 @@ function main(config) {
         proxyGroup,
         directGroup,
         manualGroup,
-        ...serviceGroups,
-        ...regionGroups
+        ...regionGroups,
+        ...serviceGroups
     ];
 
     // =========================

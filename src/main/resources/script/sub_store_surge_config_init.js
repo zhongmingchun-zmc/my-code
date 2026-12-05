@@ -599,14 +599,14 @@
     proxyGroupLines.push(`${GROUP.direct} = select, DIRECT`);
     proxyGroupLines.push(`${GROUP.manual} = select, ${nodeTargets.join(", ")}`);
 
+    for (const regionGroup of validRegionGroups) {
+        proxyGroupLines.push(`${regionGroup.name} = url-test, ${regionGroup.proxies.join(", ")}, interval=${TEST_INTERVAL}`);
+    }
+
     for (const service of SERVICE_GROUPS) {
         const defaultPolicy = service.defaultSelected || GROUP.proxy;
         const members = reorderWithDefault(defaultPolicy, allCommonTargets);
         proxyGroupLines.push(`${service.name} = select, ${members.join(", ")}`);
-    }
-
-    for (const regionGroup of validRegionGroups) {
-        proxyGroupLines.push(`${regionGroup.name} = url-test, ${regionGroup.proxies.join(", ")}, interval=${TEST_INTERVAL}`);
     }
 
     // ============================================================

@@ -38,7 +38,68 @@ proxy-groups:
     include-all: true
 
   # ==========================================
-  # 2. 服务分流代理组
+  # 2. 地区代理组
+  # include-all + filter 动态匹配节点
+  # ==========================================
+
+  - name: "🇭🇰 香港"
+    type: url-test
+    include-all: true
+    filter: '(?i)香港|HK'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇯🇵 日本"
+    type: url-test
+    include-all: true
+    filter: '(?i)日本|JP'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇸🇬 新加坡"
+    type: url-test
+    include-all: true
+    filter: '(?i)新加坡|SG'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇹🇼 台湾"
+    type: url-test
+    include-all: true
+    filter: '(?i)台湾|TW'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇺🇸 美国"
+    type: url-test
+    include-all: true
+    filter: '(?i)美国|US'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇬🇧 英国"
+    type: url-test
+    include-all: true
+    filter: '(?i)英国|UK'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  - name: "🇩🇪 德国"
+    type: url-test
+    include-all: true
+    filter: '(?i)德国|DE'
+    url: "https://www.gstatic.com/generate_204"
+    interval: *interval_value
+    empty-fallback: DIRECT
+
+  # ==========================================
+  # 3. 服务分流代理组
   # ==========================================
 
   - name: "🤖 AI"
@@ -164,7 +225,7 @@ proxy-groups:
     default-selected: "🚀 Proxy"
 
   # ==========================================
-  # 3. 国内、国外及兜底代理组
+  # 4. 国内、国外及兜底代理组
   # ==========================================
 
   - name: "⏱️ SpeedTest"
@@ -191,68 +252,6 @@ proxy-groups:
     type: select
     proxies: *direct-common-proxies
     default-selected: "➡️直连"
-
-  # ==========================================
-  # 4. 地区代理组
-  # include-all + filter 动态匹配节点
-  # ==========================================
-
-  - name: "🇭🇰 香港"
-    type: url-test
-    include-all: true
-    filter: '(?i)香港|HK'
-    url: "https://www.gstatic.com/generate_204"
-    interval: *interval_value
-    empty-fallback: DIRECT
-
-  - name: "🇯🇵 日本"
-    type: url-test
-    include-all: true
-    filter: '(?i)日本|JP'
-    url: "https://www.gstatic.com/generate_204"
-    interval: *interval_value
-    empty-fallback: DIRECT
-
-  - name: "🇸🇬 新加坡"
-    type: url-test
-    include-all: true
-    filter: '(?i)新加坡|SG'
-    url: "https://www.gstatic.com/generate_204"
-    interval: *interval_value
-    empty-fallback: DIRECT
-
-  - name: "🇹🇼 台湾"
-    type: url-test
-    include-all: true
-    filter: '(?i)台湾|TW'
-    url: "https://www.gstatic.com/generate_204"
-    interval: *interval_value
-    empty-fallback: DIRECT
-
-  - name: "🇺🇸 美国"
-    type: url-test
-    include-all: true
-    filter: '(?i)美国|US'
-    url: "https://www.gstatic.com/generate_204"
-    interval: *interval_value
-    empty-fallback: DIRECT
-
-  - name: "🇬🇧 英国"
-    type: url-test
-    include-all: true
-    filter: '(?i)英国|UK'
-    url: "https://www.gstatic.com/generate_204"
-    interval: *interval_value
-    empty-fallback: DIRECT
-
-  - name: "🇩🇪 德国"
-    type: url-test
-    include-all: true
-    filter: '(?i)德国|DE'
-    url: "https://www.gstatic.com/generate_204"
-    interval: *interval_value
-    empty-fallback: DIRECT
-
 
 # ==========================================
 # 5. 分流规则
