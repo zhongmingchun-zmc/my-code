@@ -435,7 +435,6 @@ function main(input) {
             : record.originalName;
 
         record.name = uniqueTag(tagWithSuffix);
-        record.proxy.name = record.name;
     }
 
     // =================================================

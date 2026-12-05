@@ -164,7 +164,6 @@ function main(input) {
             : originalName;
         const name = uniqueTag(nameWithSuffix);
 
-        proxy.name = name;
         nodeRecords.push({
             proxy: proxy,
             originalName: originalName,
@@ -336,8 +335,7 @@ function main(input) {
 
         const fingerprint = firstDefined(proxy, [
             "client-fingerprint",
-            "clientFingerprint",
-            "fingerprint"
+            "clientFingerprint"
         ]);
 
         if (fingerprint || publicKey) {
