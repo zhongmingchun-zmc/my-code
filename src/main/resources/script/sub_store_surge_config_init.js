@@ -9,7 +9,7 @@
  * Functions aligned with sub_store_mihomo_config_init.js:
  * - normalize / deduplicate proxy names
  * - build main, manual, auto-test and fallback policy groups
- * - build 24 service policy groups
+ * - build 25 service policy groups
  * - build region + multiplier url-test groups
  * - convert Mihomo GEOSITE/GEOIP routes to Surge RULE-SETs
  * - output Surge [General], [Proxy], [Proxy Group], [Rule]
@@ -103,7 +103,7 @@
         { name: "韩国", keywords: ["韩国", "KR"] }
     ];
 
-    // Keep all 24 service policy groups and their original default policies.
+    // Keep all 25 service policy groups and their original default policies.
     const SERVICE_GROUPS = [
         { name: "🤖 AI" },
         { name: "▶️ YouTube" },
@@ -113,6 +113,7 @@
         { name: "🅾️ Oracle" },
         { name: "🐙 GitHub" },
         { name: "🍎 Apple-基础服务", defaultSelected: GROUP.direct },
+        { name: "🍎 Apple-APNs", defaultSelected: GROUP.proxy },
         { name: "🍎 Apple" },
         { name: "💻 Microsoft" },
         { name: "✈️ Telegram" },
@@ -668,9 +669,13 @@
         // GitHub
         ruleSet(geo("github"), "🐙 GitHub"),
 
-        // Apple - system / push / China services
-        "DOMAIN-SUFFIX,push.apple.com,🍎 Apple-基础服务",
-        "DOMAIN-SUFFIX,push-apple.com,🍎 Apple-基础服务",
+        // Apple APNs
+        "DOMAIN-SUFFIX,push.apple.com,🍎 Apple-APNs",
+        "DOMAIN-SUFFIX,push-apple.com,🍎 Apple-APNs",
+        "DOMAIN-SUFFIX,courier-push-apple.com,🍎 Apple-APNs",
+        "DOMAIN-SUFFIX,courier-push-apple.com.akadns.net,🍎 Apple-APNs",
+
+        // Apple - system / China services
         "DOMAIN-SUFFIX,apple.com.cn,🍎 Apple-基础服务",
         "DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple-基础服务",
         "DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple-基础服务",

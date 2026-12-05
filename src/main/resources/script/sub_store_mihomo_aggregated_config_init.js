@@ -166,6 +166,7 @@ function main(config) {
         { name: "🅾️ Oracle" },
         { name: "🐙 GitHub" },
         { name: "🍎 Apple-基础服务", defaultSelected: directGroupName },
+        { name: "🍎 Apple-APNs", defaultSelected: proxyGroupName },
         { name: "🍎 Apple" },
         { name: "💻 Microsoft" },
         { name: "✈️ Telegram" },
@@ -629,8 +630,11 @@ function main(config) {
 
         "GEOSITE,github,🐙 GitHub",
 
-        "DOMAIN-SUFFIX,push.apple.com,🍎 Apple-基础服务",
-        "DOMAIN-SUFFIX,push-apple.com,🍎 Apple-基础服务",
+        "DOMAIN-SUFFIX,push.apple.com,🍎 Apple-APNs",
+        "DOMAIN-SUFFIX,push-apple.com,🍎 Apple-APNs",
+        "DOMAIN-SUFFIX,courier-push-apple.com,🍎 Apple-APNs",
+        "DOMAIN-SUFFIX,courier-push-apple.com.akadns.net,🍎 Apple-APNs",
+
         "DOMAIN-SUFFIX,apple.com.cn,🍎 Apple-基础服务",
         "DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple-基础服务",
         "DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple-基础服务",

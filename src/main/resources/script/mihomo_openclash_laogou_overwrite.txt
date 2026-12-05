@@ -39,9 +39,13 @@ rules:
   # GitHub
   - GEOSITE,github,🐙 GitHub
 
+  # Apple APNs
+  - DOMAIN-SUFFIX,push.apple.com,🍎 Apple-APNs
+  - DOMAIN-SUFFIX,push-apple.com,🍎 Apple-APNs
+  - DOMAIN-SUFFIX,courier-push-apple.com,🍎 Apple-APNs
+  - DOMAIN-SUFFIX,courier-push-apple.com.akadns.net,🍎 Apple-APNs
+
   # Apple 基础服务
-  - DOMAIN-SUFFIX,push.apple.com,🍎 Apple-基础服务
-  - DOMAIN-SUFFIX,push-apple.com,🍎 Apple-基础服务
   - DOMAIN-SUFFIX,apple.com.cn,🍎 Apple-基础服务
   - DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple-基础服务
   - DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple-基础服务
@@ -222,6 +226,14 @@ ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'] then;parts
 ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then; g = Value['proxy-groups'].find { |x| x.is_a?(Hash) && x['name'] == '🕹️ PlayStation-基础服务' }; if g then g['default-selected'] = '➡️直连' end; end"
 ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then; Value['proxy-groups'].each do |g|; if g.is_a?(Hash) && g['type'] == 'select' && g['proxies'].is_a?(Array) && g['default-selected'].is_a?(String) then; d = g['default-selected']; if g['proxies'].include?(d) then g['proxies'] = [d] + g['proxies'].reject { |x| x == d } end; end; end; end"
 ruby_edit "$CONFIG_FILE" "['dns']" "if Value['dns'].is_a?(Hash) then m = Value['dns']['enhanced-mode']; if m.nil? || m.to_s.strip.downcase == 'fake-ip' then Value['dns']['fake-ip-filter-mode'] = 'blacklist'; if not Value['dns']['fake-ip-filter'].is_a?(Array) then Value['dns']['fake-ip-filter'] = [] end; ['geosite:cn','geosite:private','geosite:playstation','+.stun.playstation.net','+.turn.playstation.net','+.sonyentertainmentnetwork.com','+.lan','+.local','+.home.arpa','localhost','*.msftncsi.com','*.msftconnecttest.com'].each do |f| if not Value['dns']['fake-ip-filter'].include?(f) then Value['dns']['fake-ip-filter'].push(f) end end end; Value['dns'] end"
+
+# ==========================================
+# Apple APNs 服务组：插入到 Apple-基础服务 后面
+# ==========================================
+
+[Overwrite]
+ruby_edit "$CONFIG_FILE" "['proxy-groups']" "if Value['proxy-groups'].is_a?(Array) then; base = Value['proxy-groups'].find { |g| g.is_a?(Hash) && g['name'] == '🍎 Apple-基础服务' }; if base && !Value['proxy-groups'].any? { |g| g.is_a?(Hash) && g['name'] == '🍎 Apple-APNs' } then; members = (base['proxies'] || []).map { |p| p }; members = ['🚀 Proxy'] + members.reject { |p| p == '🚀 Proxy' }; index = Value['proxy-groups'].index(base); Value['proxy-groups'].insert(index + 1, Hash['name','🍎 Apple-APNs','type','select','proxies',members,'default-selected','🚀 Proxy']) end; end"
+
 
 # ==========================================
 # Oracle 服务组：插入到 Google 组后面

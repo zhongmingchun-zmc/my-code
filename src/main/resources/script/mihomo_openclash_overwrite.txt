@@ -123,6 +123,11 @@ proxy-groups:
       - "🇩🇪 德国"
     default-selected: "➡️直连"
 
+  - name: "🍎 Apple-APNs"
+    type: select
+    proxies: *common-proxies
+    default-selected: "🚀 Proxy"
+
   - name: "🍎 Apple"
     type: select
     proxies: *common-proxies
@@ -302,9 +307,13 @@ rules:
   # GitHub
   - GEOSITE,github,🐙 GitHub
 
+  # Apple APNs
+  - DOMAIN-SUFFIX,push.apple.com,🍎 Apple-APNs
+  - DOMAIN-SUFFIX,push-apple.com,🍎 Apple-APNs
+  - DOMAIN-SUFFIX,courier-push-apple.com,🍎 Apple-APNs
+  - DOMAIN-SUFFIX,courier-push-apple.com.akadns.net,🍎 Apple-APNs
+
   # Apple 基础服务
-  - DOMAIN-SUFFIX,push.apple.com,🍎 Apple-基础服务
-  - DOMAIN-SUFFIX,push-apple.com,🍎 Apple-基础服务
   - DOMAIN-SUFFIX,apple.com.cn,🍎 Apple-基础服务
   - DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple-基础服务
   - DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple-基础服务

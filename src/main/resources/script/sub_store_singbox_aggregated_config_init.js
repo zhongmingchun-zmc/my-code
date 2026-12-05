@@ -382,6 +382,7 @@ function main(input) {
         { name: "🅾️ Oracle" },
         { name: "🐙 GitHub" },
         { name: "🍎 Apple-基础服务", defaultSelected: directGroupName },
+        { name: "🍎 Apple-APNs", defaultSelected: proxyGroupName },
         { name: "🍎 Apple" },
         { name: "💻 Microsoft" },
         { name: "✈️ Telegram" },
@@ -1100,6 +1101,7 @@ function main(input) {
         oracle: serviceGroupNames["🅾️ Oracle"],
         github: serviceGroupNames["🐙 GitHub"],
         appleBase: serviceGroupNames["🍎 Apple-基础服务"],
+        appleApns: serviceGroupNames["🍎 Apple-APNs"],
         apple: serviceGroupNames["🍎 Apple"],
         microsoft: serviceGroupNames["💻 Microsoft"],
         telegram: serviceGroupNames["✈️ Telegram"],
@@ -1154,10 +1156,19 @@ function main(input) {
 
             ruleSetRule(["geosite-github"], groups.github),
 
+            // Apple APNs
             routeRule({
                 domain_suffix: [
                     "push.apple.com",
                     "push-apple.com",
+                    "courier-push-apple.com",
+                    "courier-push-apple.com.akadns.net"
+                ]
+            }, groups.appleApns),
+
+            // Apple 基础服务
+            routeRule({
+                domain_suffix: [
                     "apple.com.cn",
                     "cdn-apple.com",
                     "icloud.com.cn",
