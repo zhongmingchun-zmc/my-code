@@ -56,11 +56,37 @@ function main(config) {
     const airports = [
         {
             name: "良心云",
-            useTier: false
+            useTier: false,
+            regionOrder: [
+                "香港",
+                "日本",
+                "新加坡",
+                "台湾",
+                "韩国",
+                "美国",
+                "英国",
+                "德国",
+                "加拿大",
+                "荷兰",
+                "菲律宾"
+            ]
         },
         {
             name: "老狗",
-            useTier: true
+            useTier: true,
+            regionOrder: [
+                "香港",
+                "日本",
+                "韩国",
+                "新加坡",
+                "台湾",
+                "美国",
+                "加拿大",
+                "荷兰",
+                "菲律宾",
+                "英国",
+                "德国"
+            ]
         }
     ];
 
@@ -353,10 +379,22 @@ function main(config) {
     const airportOrder = new Map(
         airports.map((airport, index) => [airport.name, index])
     );
-    const regionOrder = new Map(
-        regionConfigs.map((region, index) => [region.name, index])
+    const regionOrderByAirport = new Map(
+        airports.map(airport => [
+            airport.name,
+            new Map(
+                airport.regionOrder.map((name, index) => [name, index])
+            )
+        ])
     );
     const buckets = [...groupBuckets.values()];
+
+    function getRegionSortIndex(airport, regionName) {
+        const order = regionOrderByAirport.get(airport.name);
+        const index = order ? order.get(regionName) : undefined;
+
+        return index === undefined ? regionConfigs.length : index;
+    }
 
     buckets.sort((left, right) => {
         const airportDiff =
@@ -368,8 +406,8 @@ function main(config) {
         }
 
         const regionDiff =
-            regionOrder.get(left.region.name) -
-            regionOrder.get(right.region.name);
+            getRegionSortIndex(left.airport, left.region.name) -
+            getRegionSortIndex(right.airport, right.region.name);
 
         if (regionDiff !== 0) {
             return regionDiff;
