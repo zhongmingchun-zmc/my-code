@@ -854,13 +854,5 @@ function main(config) {
         }
     }
 
-    if (Array.isArray(config.inbounds)) {
-        for (const inbound of config.inbounds) {
-            if (inbound && inbound.type === "tun") {
-                inbound.stack = "gvisor";
-            }
-        }
-    }
-
     return config;
 }

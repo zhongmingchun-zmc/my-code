@@ -168,16 +168,12 @@ function main(input) {
         }
 
         const isDeepHongKong = deepHongKongPattern.test(originalName);
-        const region = isDeepHongKong
-            ? null
-            : regionConfigs.find(item => matchesRegion(originalName, item)) || null;
         registerNodeTag(originalName);
 
         nodeRecords.push({
             outbound: outbound,
             originalName: originalName,
             name: originalName,
-            region: region,
             isDeepHongKong: isDeepHongKong
         });
     }
@@ -263,7 +259,7 @@ function main(input) {
     for (const region of regionConfigs) {
         const outboundTags = nodeRecords
             .filter(record =>
-                record.region === region &&
+                matchesRegion(record.name, region) &&
                 !record.isDeepHongKong &&
                 nodeTagSet.has(record.name)
             )
@@ -897,8 +893,7 @@ function main(input) {
             tag: "tun-in",
             address: ["172.19.0.1/30"],
             auto_route: true,
-            strict_route: true,
-            stack: "gvisor"
+            strict_route: true
         }
     ];
 
