@@ -566,7 +566,8 @@ function main(input) {
         type: "selector",
         tag: manualGroupName,
         outbounds: [...nodeTargets],
-        default: nodeTargets[0]
+        default: nodeTargets[0],
+        interrupt_exist_connections: true
     };
 
     const autoGroup = {
@@ -599,7 +600,8 @@ function main(input) {
             rejectTag,
             ...regionTags
         ],
-        default: autoGroupName
+        default: autoGroupName,
+        interrupt_exist_connections: true
     };
 
     const rejectOutbound = {
@@ -636,7 +638,8 @@ function main(input) {
                     outboundTag !== defaultTag
                 )
             ],
-            default: defaultTag
+            default: defaultTag,
+            interrupt_exist_connections: true
         });
     }
 
