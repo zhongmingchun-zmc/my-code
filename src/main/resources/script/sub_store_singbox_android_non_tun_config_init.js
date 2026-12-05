@@ -222,6 +222,69 @@ function main(input) {
         return undefined;
     }
 
+    const supportedUtlsFingerprints = new Set([
+        "chrome",
+        "firefox",
+        "edge",
+        "safari",
+        "360",
+        "qq",
+        "ios",
+        "android",
+        "random",
+        "randomized"
+    ]);
+
+    function normalizeUtlsFingerprint(value) {
+        const fingerprint = String(value ?? "").trim().toLowerCase();
+
+        if (!fingerprint) {
+            return "chrome";
+        }
+
+        if (supportedUtlsFingerprints.has(fingerprint)) {
+            return fingerprint;
+        }
+
+        if (/^chrome_/.test(fingerprint)) {
+            return "chrome";
+        }
+
+        if (fingerprint.includes("firefox")) {
+            return "firefox";
+        }
+
+        if (fingerprint.includes("safari")) {
+            return "safari";
+        }
+
+        if (fingerprint.includes("chrome")) {
+            return "chrome";
+        }
+
+        if (fingerprint.includes("edge")) {
+            return "edge";
+        }
+
+        if (fingerprint.includes("android")) {
+            return "android";
+        }
+
+        if (fingerprint.includes("ios")) {
+            return "ios";
+        }
+
+        if (fingerprint.includes("360")) {
+            return "360";
+        }
+
+        if (fingerprint.includes("qq")) {
+            return "qq";
+        }
+
+        return "chrome";
+    }
+
     function buildTls(proxy, forceEnabled) {
         const realityOptions =
             proxy["reality-opts"] ||
@@ -280,7 +343,7 @@ function main(input) {
             tls.utls = {
                 enabled: true,
                 fingerprint: fingerprint
-                    ? String(fingerprint).toLowerCase()
+                    ? normalizeUtlsFingerprint(fingerprint)
                     : "chrome"
             };
         }
