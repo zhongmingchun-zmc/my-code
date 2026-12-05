@@ -56,8 +56,8 @@ function main(config) {
     const fallbackGroupName = "🔁 故障转移";
 
 
-    const deepHongKongGroupName = "🇭🇰深港专线";
-    const deepHongKongPattern = /^深港专线\d*(?:\[[^\]]+\])+$/;
+    const shenzhenHongKongGroupName = "🇭🇰深港专线";
+    const shenzhenHongKongPattern = /^深港专线\d*(?:\[[^\]]+\])+$/;
 
     // =================================================
     // 3. 地区配置
@@ -138,7 +138,7 @@ function main(config) {
         "REJECT-DROP",
         "PASS",
         "COMPATIBLE",
-        deepHongKongGroupName,
+        shenzhenHongKongGroupName,
         ...serviceGroupConfigs.map(item => item.name),
         ...regionConfigs.map(region => region.name)
     ]);
@@ -202,12 +202,12 @@ function main(config) {
     const regionGroups = [];
     const regionNames = [];
     const deepHongKongNodeNames = allNodeNames.filter(nodeName =>
-        deepHongKongPattern.test(nodeName)
+        shenzhenHongKongPattern.test(nodeName)
     );
     const deepHongKongNodeSet = new Set(deepHongKongNodeNames);
     const deepHongKongGroup = deepHongKongNodeNames.length > 0
         ? {
-            name: deepHongKongGroupName,
+            name: shenzhenHongKongGroupName,
             type: "url-test",
             proxies: deepHongKongNodeNames,
             url: testUrl,
@@ -239,7 +239,7 @@ function main(config) {
         // 也放在香港原本所在的地区顺序位置。
         if (region.name === "🇭🇰 香港" && deepHongKongGroup) {
             regionGroups.push(deepHongKongGroup);
-            regionNames.push(deepHongKongGroupName);
+            regionNames.push(shenzhenHongKongGroupName);
         }
     }
 
