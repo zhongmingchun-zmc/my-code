@@ -12,9 +12,9 @@ proxy-groups:
   - name: "🚀 Proxy"
     type: select
     proxies:
+      - "⚡ 自动选择"
       - "➡️直连"
       - "🎛️ 手动选择"
-      - "⚡ 自动选择"
       - "🔁 故障转移"
       - REJECT
       - "🇭🇰 香港"
@@ -107,7 +107,20 @@ proxy-groups:
 
   - name: "🍎 Apple-基础服务"
     type: select
-    proxies: *common-proxies
+    proxies: &direct-common-proxies
+      - "➡️直连"
+      - "🚀 Proxy"
+      - "🎛️ 手动选择"
+      - "⚡ 自动选择"
+      - "🔁 故障转移"
+      - REJECT
+      - "🇭🇰 香港"
+      - "🇯🇵 日本"
+      - "🇸🇬 新加坡"
+      - "🇹🇼 台湾"
+      - "🇺🇸 美国"
+      - "🇬🇧 英国"
+      - "🇩🇪 德国"
     default-selected: "➡️直连"
 
   - name: "🍎 Apple"
@@ -137,7 +150,7 @@ proxy-groups:
 
   - name: "🎮 Steam-基础服务"
     type: select
-    proxies: *common-proxies
+    proxies: *direct-common-proxies
     default-selected: "➡️直连"
 
   - name: "🎮 Steam"
@@ -152,12 +165,12 @@ proxy-groups:
 
   - name: "🎮 Ubisoft"
     type: select
-    proxies: *common-proxies
+    proxies: *direct-common-proxies
     default-selected: "➡️直连"
 
   - name: "🕹️ PlayStation-基础服务"
     type: select
-    proxies: *common-proxies
+    proxies: *direct-common-proxies
     default-selected: "➡️直连"
 
   - name: "🕹️ PlayStation"
@@ -171,7 +184,7 @@ proxy-groups:
 
   - name: "⏱️ SpeedTest"
     type: select
-    proxies: *common-proxies
+    proxies: *direct-common-proxies
     default-selected: "➡️直连"
 
   - name: "☁️ CDN"
@@ -186,12 +199,12 @@ proxy-groups:
 
   - name: "🇨🇳 国内"
     type: select
-    proxies: *common-proxies
+    proxies: *direct-common-proxies
     default-selected: "➡️直连"
 
   - name: "🐟 漏网之鱼"
     type: select
-    proxies: *common-proxies
+    proxies: *direct-common-proxies
     default-selected: "➡️直连"
 
   # ==========================================

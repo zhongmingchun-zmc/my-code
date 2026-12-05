@@ -198,9 +198,9 @@ function main(config) {
         type: "selector",
         tag: proxyGroupName,
         outbounds: [
+            autoGroupName,
             directGroupName,
             manualGroupName,
-            autoGroupName,
             fallbackGroupName,
             rejectTag,
             ...regionNames
@@ -249,14 +249,18 @@ function main(config) {
 
     for (const item of serviceGroupConfigs) {
         const name = uniqueTag(item.name);
+        const defaultTag = item.defaultSelected || proxyGroupName;
 
         serviceGroupNames[item.name] = name;
 
         serviceGroups.push({
             type: "selector",
             tag: name,
-            outbounds: [...commonProxies],
-            default: item.defaultSelected || proxyGroupName
+            outbounds: [
+                defaultTag,
+                ...commonProxies.filter(tag => tag !== defaultTag)
+            ],
+            default: defaultTag
         });
     }
 

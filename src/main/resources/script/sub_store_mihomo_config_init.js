@@ -295,9 +295,9 @@ function main(config) {
         name: proxyGroupName,
         type: "select",
         proxies: [
+            autoGroupName,
             directGroupName,
             manualGroupName,
-            autoGroupName,
             fallbackGroupName,
             "REJECT",
             ...regionNames
@@ -321,12 +321,21 @@ function main(config) {
     // =================================================
     // 14. 创建服务分流代理组
     // =================================================
-    const serviceGroups = serviceGroupConfigs.map(item => ({
-        name: item.name,
-        type: "select",
-        proxies: [...commonProxies],
-        "default-selected": item.defaultSelected || proxyGroupName
-    }));
+    const serviceGroups = serviceGroupConfigs.map(item => {
+        const defaultSelected = item.defaultSelected || proxyGroupName;
+
+        return {
+            name: item.name,
+            type: "select",
+            proxies: [
+                defaultSelected,
+                ...commonProxies.filter(proxyName =>
+                    proxyName !== defaultSelected
+                )
+            ],
+            "default-selected": defaultSelected
+        };
+    });
 
     // =================================================
     // 15. 整体替换原始代理组
