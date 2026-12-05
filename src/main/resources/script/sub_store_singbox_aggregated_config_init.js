@@ -72,9 +72,19 @@ function main(input) {
             keywords: ["日本", "JP", "Japan"]
         },
         {
+            name: "韩国",
+            flag: "🇰🇷",
+            keywords: ["韩国", "韓國", "KR", "Korea", "South Korea", "Seoul", "首尔", "首爾"]
+        },
+        {
             name: "新加坡",
             flag: "🇸🇬",
             keywords: ["新加坡", "SG", "Singapore"]
+        },
+        {
+            name: "菲律宾",
+            flag: "🇵🇭",
+            keywords: ["菲律宾", "菲律賓", "PH", "Philippines", "Manila", "马尼拉", "馬尼拉"]
         },
         {
             name: "台湾",
@@ -87,9 +97,19 @@ function main(input) {
             keywords: ["美国", "美國", "US", "United States"]
         },
         {
+            name: "加拿大",
+            flag: "🇨🇦",
+            keywords: ["加拿大", "CA", "Canada", "Toronto", "Vancouver", "多伦多", "温哥华", "溫哥華"]
+        },
+        {
             name: "英国",
             flag: "🇬🇧",
             keywords: ["英国", "英國", "UK", "United Kingdom", "London"]
+        },
+        {
+            name: "荷兰",
+            flag: "🇳🇱",
+            keywords: ["荷兰", "荷蘭", "NL", "Netherlands", "Holland", "Amsterdam", "阿姆斯特丹"]
         },
         {
             name: "德国",
