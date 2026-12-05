@@ -27,10 +27,15 @@ function main(config) {
         return config;
     }
 
+    // init 脚本只读取输入的 proxies，其余配置全部重新生成。
+    const sourceProxies = Array.isArray(config.proxies)
+        ? config.proxies
+        : [];
+
     // =================================================
     // 1.1 Mihomo 基础配置
     // =====================================================
-    Object.assign(config, {
+    config = {
         "mixed-port": 7890,
         "allow-lan": false,
         "bind-address": "*",
@@ -40,7 +45,7 @@ function main(config) {
         "unified-delay": true,
         "tcp-concurrent": true,
         "ipv6": true
-    });
+    };
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const directTestUrl = "https://www.baidu.com";
@@ -142,10 +147,6 @@ function main(config) {
     // =================================================
     // 6. 节点去重与重命名
     // =================================================
-    const sourceProxies = Array.isArray(config.proxies)
-        ? config.proxies
-        : [];
-
     const usedNodeNames = new Set();
     const normalizedProxies = [];
     const allNodeNames = [];
@@ -592,22 +593,6 @@ function main(config) {
     // 第二部分：DNS 配置
     if (Object.prototype.hasOwnProperty.call(config, "dns")) {
         orderedConfig.dns = config.dns;
-    }
-
-    // 保留其他上游根级配置，放在 DNS 与 proxies 之间，避免丢失字段。
-    // 如 tun、sniffer、profile、geodata-mode 等。
-    const reservedKeys = new Set([
-        ...globalConfigKeys,
-        "dns",
-        "proxies",
-        "proxy-groups",
-        "rules"
-    ]);
-
-    for (const key of Object.keys(config)) {
-        if (!reservedKeys.has(key)) {
-            orderedConfig[key] = config[key];
-        }
     }
 
     // 第三部分：代理节点

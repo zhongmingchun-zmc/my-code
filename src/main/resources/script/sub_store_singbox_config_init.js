@@ -17,12 +17,11 @@
  * - 提供 Rule / Global / Direct 出站模式（SFM 等客户端会显示模式切换控件）
  */
 function main(input) {
-    const sourceConfig = input && typeof input === "object" && !Array.isArray(input)
-        ? input
-        : {};
     const sourceOutbounds = Array.isArray(input)
         ? input
-        : (Array.isArray(sourceConfig.outbounds) ? sourceConfig.outbounds : []);
+        : (input && typeof input === "object" && Array.isArray(input.outbounds)
+            ? input.outbounds
+            : []);
 
     if (sourceOutbounds.length === 0) {
         throw new Error(
@@ -665,16 +664,10 @@ function main(input) {
 
     // =================================================
     // 11. DNS 配置
-    // 上游未指定 enhanced-mode 时与 Mihomo 脚本一样默认 Fake-IP。
+    // init 脚本输入只有 outbounds 节点列表，不包含 DNS 配置；
+    // 固定启用 Fake-IP，与 Mihomo 初始化脚本保持一致。
     // =================================================
-    const sourceDns = sourceConfig.dns &&
-        typeof sourceConfig.dns === "object"
-        ? sourceConfig.dns
-        : {};
-    const dnsMode = String(sourceDns["enhanced-mode"] || "")
-        .trim()
-        .toLowerCase();
-    const usesFakeIp = !dnsMode || dnsMode === "fake-ip";
+    const usesFakeIp = true;
     const dnsServerTags = {
         local: "dns-local",
         bootstrap: "dns-bootstrap",

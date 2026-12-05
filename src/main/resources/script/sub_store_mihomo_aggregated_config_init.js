@@ -22,10 +22,15 @@ function main(config) {
         return config;
     }
 
+    // init 脚本只读取输入的 proxies，其余配置全部重新生成。
+    const sourceProxies = Array.isArray(config.proxies)
+        ? config.proxies
+        : [];
+
     // =================================================
     // 1. Mihomo 基础配置
     // =================================================
-    Object.assign(config, {
+    config = {
         "mixed-port": 7890,
         "allow-lan": false,
         "bind-address": "*",
@@ -35,7 +40,7 @@ function main(config) {
         "unified-delay": true,
         "tcp-concurrent": true,
         "ipv6": true
-    });
+    };
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const directTestUrl = "https://www.baidu.com";
@@ -297,10 +302,6 @@ function main(config) {
     // =================================================
     // 6. 分析源节点，机场和地区各自隔离
     // =================================================
-    const sourceProxies = Array.isArray(config.proxies)
-        ? config.proxies
-        : [];
-
     const nodeRecords = [];
     const groupBuckets = new Map();
 
@@ -859,20 +860,6 @@ function main(config) {
 
     if (Object.prototype.hasOwnProperty.call(config, "dns")) {
         orderedConfig.dns = config.dns;
-    }
-
-    const reservedKeys = new Set([
-        ...globalConfigKeys,
-        "dns",
-        "proxies",
-        "proxy-groups",
-        "rules"
-    ]);
-
-    for (const key of Object.keys(config)) {
-        if (!reservedKeys.has(key)) {
-            orderedConfig[key] = config[key];
-        }
     }
 
     orderedConfig.proxies = Array.isArray(config.proxies)
