@@ -65,8 +65,6 @@ function main(config) {
 
     const directGroupName = uniqueTag("➡️直连");
     const manualGroupName = uniqueTag("🎛️ 手动选择");
-    const autoGroupName = uniqueTag("⚡ 自动选择");
-    const fallbackGroupName = uniqueTag("🔁 故障转移");
     const proxyGroupName = uniqueTag("🚀 Proxy");
     const rejectTag = uniqueTag("REJECT");
 
@@ -167,49 +165,26 @@ function main(config) {
         interrupt_exist_connections: true
     };
 
-    const autoGroup = {
-        type: "urltest",
-        tag: autoGroupName,
-        outbounds: [...nodeTargets],
-        url: testUrl,
-        interval: interval,
-        tolerance: 50,
-        interrupt_exist_connections: true
-    };
-
-    // sing-box 没有 fallback 出站类型，使用 urltest 实现节点故障后的自动切换
-    const fallbackGroup = {
-        type: "urltest",
-        tag: fallbackGroupName,
-        outbounds: [...nodeTargets],
-        url: testUrl,
-        interval: interval,
-        tolerance: 0,
-        interrupt_exist_connections: true
-    };
-
     const commonProxies = [
         proxyGroupName,
         directGroupName,
         manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
         rejectTag,
         ...regionNames
     ];
+
+    const defaultProxyTarget = regionNames[0] || manualGroupName;
 
     const proxyGroup = {
         type: "selector",
         tag: proxyGroupName,
         outbounds: [
-            autoGroupName,
             directGroupName,
             manualGroupName,
-            fallbackGroupName,
             rejectTag,
             ...regionNames
         ],
-        default: autoGroupName,
+        default: defaultProxyTarget,
         interrupt_exist_connections: true
     };
 
@@ -279,8 +254,6 @@ function main(config) {
         proxyGroup,
         directGroup,
         manualGroup,
-        autoGroup,
-        fallbackGroup,
         ...serviceGroups,
         ...regionGroups,
         rejectOutbound,
@@ -852,6 +825,24 @@ function main(config) {
                 );
             }
         }
+    }
+
+    // 地区组被复核移除后，确保 Proxy 默认项仍然存在
+    const defaultProxyGroup = config.outbounds.find(outbound =>
+        outbound && outbound.tag === proxyGroupName
+    );
+    if (defaultProxyGroup && Array.isArray(defaultProxyGroup.outbounds)) {
+        const availableRegionTags = config.outbounds
+            .filter(outbound =>
+                outbound && outbound.type === "urltest" &&
+                typeof outbound.tag === "string" &&
+                regionValidationConfigs.some(item => outbound.tag.includes(item.name))
+            )
+            .map(outbound => outbound.tag);
+        const firstAvailableRegion = defaultProxyGroup.outbounds.find(tag =>
+            availableRegionTags.includes(tag)
+        );
+        defaultProxyGroup.default = firstAvailableRegion || manualGroupName;
     }
 
     return config;

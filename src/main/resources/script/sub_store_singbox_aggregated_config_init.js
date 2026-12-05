@@ -50,8 +50,6 @@ function main(input) {
     const proxyGroupName = "🚀 Proxy";
     const directGroupName = "➡️直连";
     const manualGroupName = "🎛️ 手动选择";
-    const autoGroupName = "⚡ 自动选择";
-    const fallbackGroupName = "🔁 故障转移";
     const rejectTag = "REJECT";
 
     // =================================================
@@ -451,8 +449,6 @@ function main(input) {
         proxyGroupName,
         directGroupName,
         manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
         rejectTag
     ]) {
         if (usedTags.has(fixedTag)) {
@@ -571,39 +567,18 @@ function main(input) {
         interrupt_exist_connections: true
     };
 
-    const autoGroup = {
-        type: "urltest",
-        tag: autoGroupName,
-        outbounds: [...nodeTargets],
-        url: testUrl,
-        interval: interval,
-        tolerance: 50,
-        interrupt_exist_connections: true
-    };
-
-    // Sing-box 没有 fallback 出站类型，使用 urltest 实现故障切换。
-    const fallbackGroup = {
-        type: "urltest",
-        tag: fallbackGroupName,
-        outbounds: [...nodeTargets],
-        url: testUrl,
-        interval: interval,
-        tolerance: 0,
-        interrupt_exist_connections: true
-    };
+    const defaultProxyTarget = regionTags[0] || manualGroupName;
 
     const proxyGroup = {
         type: "selector",
         tag: proxyGroupName,
         outbounds: [
-            autoGroupName,
             directGroupName,
             manualGroupName,
-            fallbackGroupName,
             rejectTag,
             ...regionTags
         ],
-        default: autoGroupName,
+        default: defaultProxyTarget,
         interrupt_exist_connections: true
     };
 
@@ -619,8 +594,6 @@ function main(input) {
         proxyGroupName,
         directGroupName,
         manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
         rejectTag,
         ...regionTags
     ];
@@ -1099,8 +1072,6 @@ function main(input) {
         for (const group of [
             proxyGroup,
             manualGroup,
-            autoGroup,
-            fallbackGroup,
             ...serviceGroups
         ]) {
             if (group && Array.isArray(group.outbounds)) {
@@ -1110,6 +1081,10 @@ function main(input) {
             }
         }
     }
+
+    proxyGroup.default = finalRegionTags.includes(proxyGroup.default)
+        ? proxyGroup.default
+        : (finalRegionTags[0] || manualGroupName);
 
     // =================================================
     // 15. 汇总输出
@@ -1151,8 +1126,6 @@ function main(input) {
             proxyGroup,
             directGroup,
             manualGroup,
-            autoGroup,
-            fallbackGroup,
             ...serviceGroups,
             ...finalRegionGroups,
             rejectOutbound,

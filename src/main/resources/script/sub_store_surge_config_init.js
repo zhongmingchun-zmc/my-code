@@ -8,7 +8,7 @@
  *
  * Functions aligned with sub_store_mihomo_config_init.js:
  * - normalize / deduplicate proxy names
- * - build main, manual, auto-test and fallback policy groups
+ * - build main and manual policy groups
  * - build 25 service policy groups
  * - build region + multiplier url-test groups
  * - convert Mihomo GEOSITE/GEOIP routes to Surge RULE-SETs
@@ -60,9 +60,7 @@
     const GROUP = {
         proxy: "🚀 Proxy",
         direct: "➡️直连",
-        manual: "🎛️ 手动选择",
-        auto: "⚡ 自动选择",
-        fallback: "🔁 故障转移"
+        manual: "🎛️ 手动选择"
     };
 
     // Surge client feature gates. Unsupported protocols/parameters make Surge
@@ -136,8 +134,6 @@
         GROUP.proxy,
         GROUP.direct,
         GROUP.manual,
-        GROUP.auto,
-        GROUP.fallback,
         "DIRECT",
         "REJECT",
         "REJECT-TINYGIF",
@@ -581,8 +577,6 @@
         GROUP.proxy,
         GROUP.direct,
         GROUP.manual,
-        GROUP.auto,
-        GROUP.fallback,
         "REJECT",
         ...regionGroupNames
     ];
@@ -596,14 +590,14 @@
         return [defaultPolicy, ...unique.filter(value => value !== defaultPolicy)];
     }
 
+    const defaultProxyPolicy = regionGroupNames[0] || GROUP.manual;
+
     const proxyGroupLines = [];
-    proxyGroupLines.push(`${GROUP.proxy} = select, ${reorderWithDefault(GROUP.auto, [
-        GROUP.direct, GROUP.manual, GROUP.auto, GROUP.fallback, "REJECT", ...regionGroupNames
+    proxyGroupLines.push(`${GROUP.proxy} = select, ${reorderWithDefault(defaultProxyPolicy, [
+        GROUP.direct, GROUP.manual, "REJECT", ...regionGroupNames
     ]).join(", ")}`);
     proxyGroupLines.push(`${GROUP.direct} = select, DIRECT`);
     proxyGroupLines.push(`${GROUP.manual} = select, ${nodeTargets.join(", ")}`);
-    proxyGroupLines.push(`${GROUP.auto} = url-test, ${nodeTargets.join(", ")}, interval=${TEST_INTERVAL}`);
-    proxyGroupLines.push(`${GROUP.fallback} = fallback, ${nodeTargets.join(", ")}, interval=${TEST_INTERVAL}`);
 
     for (const service of SERVICE_GROUPS) {
         const defaultPolicy = service.defaultSelected || GROUP.proxy;

@@ -22,8 +22,6 @@ function main(config) {
     const proxyGroupName = "🚀 Proxy";
     const directGroupName = "➡️直连";
     const manualGroupName = "🎛️ 手动选择";
-    const autoGroupName = "⚡ 自动选择";
-    const fallbackGroupName = "🔁 故障转移";
 
     // =========================
     // 3. 地区配置
@@ -122,8 +120,6 @@ function main(config) {
         proxyGroupName,
         directGroupName,
         manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
         "DIRECT",
         "REJECT",
         "REJECT-DROP",
@@ -261,63 +257,37 @@ function main(config) {
     };
 
     // =========================
-    // 9. 创建自动选择组
+    // 9. 创建 Proxy 主选择组
     // =========================
 
-    const autoGroup = {
-        name: autoGroupName,
-        type: "url-test",
-        proxies: [...nodeTargets],
-        url: testUrl,
-        interval: interval
-    };
-
-    // =========================
-    // 10. 创建故障转移组
-    // =========================
-
-    const fallbackGroup = {
-        name: fallbackGroupName,
-        type: "fallback",
-        proxies: [...nodeTargets],
-        url: testUrl,
-        interval: interval
-    };
-
-    // =========================
-    // 11. 创建 Proxy 主选择组
-    // =========================
+    const defaultProxyTarget = regionNames[0] || manualGroupName;
 
     const proxyGroup = {
         name: proxyGroupName,
         type: "select",
         proxies: [
-            autoGroupName,
             directGroupName,
             manualGroupName,
-            fallbackGroupName,
             "REJECT",
             ...regionNames
         ],
-        "default-selected": autoGroupName
+        "default-selected": defaultProxyTarget
     };
 
     // =========================
-    // 12. 公共代理选项
+    // 10. 公共代理选项
     // =========================
 
     const commonProxies = [
         proxyGroupName,
         directGroupName,
         manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
         "REJECT",
         ...regionNames
     ];
 
     // =========================
-    // 13. 创建服务分流代理组
+    // 11. 创建服务分流代理组
     // =========================
 
     const serviceGroups = serviceGroupConfigs.map(item => {
@@ -337,21 +307,19 @@ function main(config) {
     });
 
     // =========================
-    // 14. 整体替换原始代理组
+    // 12. 整体替换原始代理组
     // =========================
 
     config["proxy-groups"] = [
         proxyGroup,
         directGroup,
         manualGroup,
-        autoGroup,
-        fallbackGroup,
         ...serviceGroups,
         ...regionGroups
     ];
 
     // =========================
-    // 15. 全量替换分流规则
+    // 13. 全量替换分流规则
     // =========================
 
     config.rules = [
@@ -645,6 +613,24 @@ function main(config) {
                 );
             }
         }
+    }
+
+    // 地区组被复核移除后，确保 Proxy 默认项仍然存在
+    const defaultProxyGroup = config["proxy-groups"].find(group =>
+        group && group.name === proxyGroupName
+    );
+    if (defaultProxyGroup && Array.isArray(defaultProxyGroup.proxies)) {
+        const availableRegionNames = config["proxy-groups"]
+            .filter(group =>
+                group && group.type === "url-test" &&
+                typeof group.name === "string" &&
+                regionValidationConfigs.some(item => group.name.includes(item.name))
+            )
+            .map(group => group.name);
+        const firstAvailableRegion = defaultProxyGroup.proxies.find(name =>
+            availableRegionNames.includes(name)
+        );
+        defaultProxyGroup["default-selected"] = firstAvailableRegion || manualGroupName;
     }
 
     return config;

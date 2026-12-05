@@ -12,10 +12,8 @@ proxy-groups:
   - name: "🚀 Proxy"
     type: select
     proxies:
-      - "⚡ 自动选择"
       - "➡️直连"
       - "🎛️ 手动选择"
-      - "🔁 故障转移"
       - REJECT
       - "🇭🇰 香港"
       - "🇯🇵 日本"
@@ -24,7 +22,7 @@ proxy-groups:
       - "🇺🇸 美国"
       - "🇬🇧 英国"
       - "🇩🇪 德国"
-    default-selected: "⚡ 自动选择"
+    default-selected: "🇭🇰 香港"
 
   # 直连组（在此定义全局测速间隔，后续组通过 *interval_value 引用）
   - name: "➡️直连"
@@ -39,20 +37,6 @@ proxy-groups:
     type: select
     include-all: true
 
-  # 自动选择
-  - name: "⚡ 自动选择"
-    type: url-test
-    include-all: true
-    url: "https://www.gstatic.com/generate_204"
-    interval: *interval_value
-
-  # 故障转移
-  - name: "🔁 故障转移"
-    type: fallback
-    include-all: true
-    url: "https://www.gstatic.com/generate_204"
-    interval: *interval_value
-
   # ==========================================
   # 2. 服务分流代理组
   # ==========================================
@@ -63,8 +47,6 @@ proxy-groups:
       - "🚀 Proxy"
       - "➡️直连"
       - "🎛️ 手动选择"
-      - "⚡ 自动选择"
-      - "🔁 故障转移"
       - REJECT
       - "🇭🇰 香港"
       - "🇯🇵 日本"
@@ -111,8 +93,6 @@ proxy-groups:
       - "➡️直连"
       - "🚀 Proxy"
       - "🎛️ 手动选择"
-      - "⚡ 自动选择"
-      - "🔁 故障转移"
       - REJECT
       - "🇭🇰 香港"
       - "🇯🇵 日本"

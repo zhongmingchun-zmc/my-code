@@ -9,7 +9,7 @@
  * 输出：可直接导入 Sing-box / Sing-box MT 的 JSON 配置
  *
  * 分组、默认策略、分流规则与 sub_store_mihomo_config_init.js 保持一致：
- * - 基础组：Proxy、直连、手动选择、自动选择、故障转移
+ * - 基础组：Proxy、直连、手动选择
  * - 25 个服务分流组
  * - 香港、深港专线、日本、新加坡、台湾、美国、英国、德国地区组
  * - 地区组只包含实际存在且校验通过的节点
@@ -43,8 +43,6 @@ function main(input) {
     const proxyGroupName = "🚀 Proxy";
     const directGroupName = "➡️直连";
     const manualGroupName = "🎛️ 手动选择";
-    const autoGroupName = "⚡ 自动选择";
-    const fallbackGroupName = "🔁 故障转移";
     const rejectTag = "REJECT";
     const deepHongKongGroupName = "🇭🇰深港专线";
     const deepHongKongPattern = /^深港专线\d*(?:\[[^\]]+\])+$/;
@@ -182,8 +180,6 @@ function main(input) {
         proxyGroupName,
         directGroupName,
         manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
         rejectTag
     ]) {
         if (usedTags.has(fixedTag)) {
@@ -325,43 +321,23 @@ function main(input) {
         interrupt_exist_connections: true
     };
 
-    const autoGroup = {
-        type: "urltest",
-        tag: autoGroupName,
-        outbounds: [...nodeTargets],
-        url: testUrl,
-        interval: interval,
-        tolerance: 50,
-        interrupt_exist_connections: true
-    };
-
-    const fallbackGroup = {
-        type: "urltest",
-        tag: fallbackGroupName,
-        outbounds: [...nodeTargets],
-        url: testUrl,
-        interval: interval,
-        tolerance: 0,
-        interrupt_exist_connections: true
-    };
-
     const rejectOutbound = {
         type: "block",
         tag: rejectTag
     };
 
+    const defaultProxyTarget = regionTags[0] || manualGroupName;
+
     const proxyGroup = {
         type: "selector",
         tag: proxyGroupName,
         outbounds: [
-            autoGroupName,
             directGroupName,
             manualGroupName,
-            fallbackGroupName,
             rejectTag,
             ...regionTags
         ],
-        default: autoGroupName,
+        default: defaultProxyTarget,
         interrupt_exist_connections: true
     };
 
@@ -372,8 +348,6 @@ function main(input) {
         proxyGroupName,
         directGroupName,
         manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
         rejectTag,
         ...regionTags
     ];
@@ -866,8 +840,6 @@ function main(input) {
         for (const group of [
             proxyGroup,
             manualGroup,
-            autoGroup,
-            fallbackGroup,
             ...serviceGroups
         ]) {
             if (group && Array.isArray(group.outbounds)) {
@@ -877,6 +849,10 @@ function main(input) {
             }
         }
     }
+
+    proxyGroup.default = finalRegionTags.includes(proxyGroup.default)
+        ? proxyGroup.default
+        : (finalRegionTags[0] || manualGroupName);
 
     // =================================================
     // 13. 汇总输出
@@ -918,8 +894,6 @@ function main(input) {
             proxyGroup,
             directGroup,
             manualGroup,
-            autoGroup,
-            fallbackGroup,
             ...serviceGroups,
             ...finalRegionGroups,
             rejectOutbound,
