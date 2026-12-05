@@ -664,6 +664,7 @@ function main(input) {
             ruleSetRule(["geoip-cn"], groups.cn)
         ],
         final: groups.leak,
+        auto_detect_interface: true,
         rule_set: ruleSets,
         default_http_client: ruleSetHttpClientTag,
         default_domain_resolver: {
