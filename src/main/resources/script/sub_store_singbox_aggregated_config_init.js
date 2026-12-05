@@ -1,9 +1,10 @@
 /**
- * Sing-box Aggregated Init
+ * Sing-box Aggregated Init (sing-box 1.14.7)
  *
  * Version: 1.0.0
  * Runtime: Sub-Store
  *
+ * 目标内核：sing-box 1.14.7
  * 输入：Sub-Store 分享链接（sing-box 格式），包含 `outbounds` 数组
  * 输出：可直接使用的 Sing-box JSON 配置
  *
@@ -15,7 +16,7 @@
  * 当前支持：
  * - 良心云：🇭🇰良心云-香港、🇯🇵良心云-日本 等
  * - 老狗：🇭🇰老狗-[精品]香港、🇭🇰老狗-[优选]香港 等
- * - 节点为 sing-box 原生格式，直接透传，不再做 Mihomo 转换
+ * - 节点为 sing-box 原生格式，直接透传；仅移除 1.14.7 不支持的 tls.certificate_sha256
  *
  * Sub-Store 文件脚本：
  * 前置操作：从订阅添加节点
@@ -38,6 +39,9 @@ function main(input) {
     const testUrl = "https://www.gstatic.com/generate_204";
     const interval = "180s";
     const ruleSetHttpClientTag = "rule-set-download";
+    // sing-box 1.14.7 不认识 1.15.0 新增的 tls.certificate_sha256，
+    // 保留会导致整份配置解码失败，因此输出前移除。
+    const dropUnsupportedTlsFields = true;
 
     // =================================================
     // 1. 基础名称
@@ -462,7 +466,8 @@ function main(input) {
 
     // =================================================
     // 7. Sing-box outbound 直通
-    // 输入已是 sing-box 格式 outbounds，原样保留节点字段，不做任何修改。
+    // 输入已是 sing-box 格式 outbounds，原样保留节点字段；
+    // 仅移除 1.14.7 不支持的 tls.certificate_sha256。
     // =================================================
     const nonProxyOutboundTypes = new Set([
         "direct",
@@ -479,7 +484,16 @@ function main(input) {
             return null;
         }
 
-        return JSON.parse(JSON.stringify(outbound));
+        const node = JSON.parse(JSON.stringify(outbound));
+
+        if (dropUnsupportedTlsFields &&
+            node.tls &&
+            typeof node.tls === "object" &&
+            Object.prototype.hasOwnProperty.call(node.tls, "certificate_sha256")) {
+            delete node.tls.certificate_sha256;
+        }
+
+        return node;
     }
 
     const nodeOutbounds = [];
@@ -1091,7 +1105,8 @@ function main(input) {
             tag: "tun-in",
             address: ["172.19.0.1/30"],
             auto_route: true,
-            strict_route: true
+            strict_route: true,
+            stack: "gvisor"
         }
     ];
 
