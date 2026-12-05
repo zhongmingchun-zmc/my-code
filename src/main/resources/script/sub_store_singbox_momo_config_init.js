@@ -1,5 +1,5 @@
 /**
- * Sing-box Momo Init (sing-box 1.14.7)
+ * Sing-box Momo Aggregated Init (sing-box 1.14.7)
  *
  * Version: 1.0.0
  * Runtime: Sub-Store
@@ -8,8 +8,13 @@
  * 输入：Sub-Store 分享链接（sing-box 格式），包含 `outbounds` 数组
  * 输出：可直接导入 OpenWrt Momo 的 JSON 配置
  *
- * 与通用 sing-box 初始化脚本保持一致的分组和分流逻辑，额外提供 Momo
- * 约定的透明代理入站：
+ * 地区组构建逻辑与 sub_store_singbox_aggregated_config_init.js 一致：
+ * - 按「机场 + 地区 + 等级」分桶，机场之间不串组
+ * - 良心云：🇭🇰良心云-香港、🇯🇵良心云-日本 等
+ * - 老狗：🇭🇰老狗-[精品]香港、🇭🇰老狗-[优选]香港 等
+ * - 按各机场的 regionOrder 排序
+ *
+ * Momo 额外提供固定 tag 的透明代理入站：
  * - dns-in：direct，供 Momo DNS 劫持
  * - redirect-in：redirect，供 Momo TCP redirect 模式
  * - tproxy-in：tproxy，供 Momo TPROXY 模式
@@ -50,46 +55,337 @@ function main(input) {
     const directGroupName = "➡️直连";
     const manualGroupName = "🎛️ 手动选择";
     const rejectTag = "REJECT";
-    const deepHongKongGroupName = "🇭🇰深港专线";
-    const deepHongKongPattern = /^深港专线\d*(?:\[[^\]]+\])+$/;
 
     // =================================================
-    // 2. 地区配置
-    // 与 Mihomo 初始化脚本保持完全相同的顺序和关键词。
+    // 2. 机场与地区配置
     // =================================================
-    const regionConfigs = [
+    const airports = [
         {
-            name: "🇭🇰 香港",
-            keywords: ["香港", "港", "HK", "Hong Kong"]
+            name: "良心云",
+            useTier: false,
+            regionOrder: [
+                "香港",
+                "日本",
+                "新加坡",
+                "台湾",
+                "韩国",
+                "美国",
+                "英国",
+                "德国",
+                "加拿大",
+                "荷兰",
+                "菲律宾"
+            ]
         },
         {
-            name: "🇯🇵 日本",
-            keywords: ["日本", "JP", "Japan"]
-        },
-        {
-            name: "🇸🇬 新加坡",
-            keywords: ["新加坡", "SG", "Singapore"]
-        },
-        {
-            name: "🇹🇼 台湾",
-            keywords: ["台湾", "TW", "Taiwan"]
-        },
-        {
-            name: "🇺🇸 美国",
-            keywords: ["美国", "US", "United States"]
-        },
-        {
-            name: "🇬🇧 英国",
-            keywords: ["英国", "UK", "United Kingdom", "London"]
-        },
-        {
-            name: "🇩🇪 德国",
-            keywords: ["德国", "德國", "Germany", "German", "Frankfurt", "法兰克福"]
+            name: "老狗",
+            useTier: true,
+            regionOrder: [
+                "香港",
+                "日本",
+                "韩国",
+                "新加坡",
+                "台湾",
+                "美国",
+                "加拿大",
+                "荷兰",
+                "菲律宾",
+                "英国",
+                "德国"
+            ]
         }
     ];
 
+    const airportMap = new Map(
+        airports.map(airport => [airport.name, airport])
+    );
+
+    const regionConfigs = [
+        {
+            name: "香港",
+            flag: "🇭🇰",
+            keywords: ["香港", "HK", "Hong Kong"]
+        },
+        {
+            name: "日本",
+            flag: "🇯🇵",
+            keywords: ["日本", "JP", "Japan"]
+        },
+        {
+            name: "韩国",
+            flag: "🇰🇷",
+            keywords: ["韩国", "韓國", "KR", "Korea", "South Korea", "Seoul", "首尔", "首爾"]
+        },
+        {
+            name: "新加坡",
+            flag: "🇸🇬",
+            keywords: ["新加坡", "SG", "Singapore"]
+        },
+        {
+            name: "菲律宾",
+            flag: "🇵🇭",
+            keywords: ["菲律宾", "菲律賓", "PH", "Philippines", "Manila", "马尼拉", "馬尼拉"]
+        },
+        {
+            name: "台湾",
+            flag: "🇹🇼",
+            keywords: ["台湾", "台灣", "TW", "Taiwan"]
+        },
+        {
+            name: "美国",
+            flag: "🇺🇸",
+            keywords: ["美国", "美國", "US", "United States"]
+        },
+        {
+            name: "加拿大",
+            flag: "🇨🇦",
+            keywords: ["加拿大", "CA", "Canada", "Toronto", "Vancouver", "多伦多", "温哥华", "溫哥華"]
+        },
+        {
+            name: "英国",
+            flag: "🇬🇧",
+            keywords: ["英国", "英國", "UK", "United Kingdom", "London"]
+        },
+        {
+            name: "荷兰",
+            flag: "🇳🇱",
+            keywords: ["荷兰", "荷蘭", "NL", "Netherlands", "Holland", "Amsterdam", "阿姆斯特丹"]
+        },
+        {
+            name: "德国",
+            flag: "🇩🇪",
+            keywords: ["德国", "德國", "DE", "Germany", "German", "Frankfurt", "法兰克福"]
+        }
+    ];
+
+    const tierOrder = ["精品", "优选", "经济"];
+
     // =================================================
-    // 3. 服务分流代理组配置
+    // 3. 节点识别工具
+    // =================================================
+    function escapeRegExp(value) {
+        return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function buildKeywordRegex(keyword) {
+        const escaped = escapeRegExp(keyword);
+        const normalized = String(keyword).toLowerCase();
+
+        if (/^[a-z0-9]+$/.test(normalized) && normalized.length <= 3) {
+            return new RegExp(
+                `(^|[^a-z0-9])(${escaped})(?=$|[^a-z0-9])`,
+                "i"
+            );
+        }
+
+        return new RegExp(escaped, "i");
+    }
+
+    const regionMatchers = regionConfigs.map(region => ({
+        region: region,
+        matchers: region.keywords.map(keyword => ({
+            keyword: keyword,
+            regex: buildKeywordRegex(keyword)
+        }))
+    }));
+
+    function findRegion(text) {
+        let best = null;
+
+        for (const item of regionMatchers) {
+            for (const matcher of item.matchers) {
+                const match = matcher.regex.exec(text);
+
+                if (!match) {
+                    continue;
+                }
+
+                const leadingLength = match[1] ? match[1].length : 0;
+                const index = match.index + leadingLength;
+
+                if (!best || index < best.index) {
+                    best = {
+                        region: item.region,
+                        index: index
+                    };
+                }
+            }
+        }
+
+        return best;
+    }
+
+    function matchesRegion(nodeName, region) {
+        return region.keywords.some(keyword =>
+            buildKeywordRegex(keyword).test(nodeName)
+        );
+    }
+
+    function splitAirportName(nodeName) {
+        const separatorIndex = nodeName.indexOf("|");
+
+        if (separatorIndex < 0) {
+            return null;
+        }
+
+        const airportName = nodeName.slice(0, separatorIndex).trim();
+
+        if (!airportMap.has(airportName)) {
+            return null;
+        }
+
+        return {
+            airport: airportMap.get(airportName),
+            suffix: nodeName.slice(separatorIndex + 1).trim()
+        };
+    }
+
+    function extractTier(textBeforeRegion) {
+        const match = textBeforeRegion.match(/\s*((?:\[[^\]]+\]\s*)+)$/u);
+
+        if (!match) {
+            return "";
+        }
+
+        return match[1].replace(/\s+/g, "");
+    }
+
+    function tierSortKey(tier) {
+        const labels = [...tier.matchAll(/\[([^\]]+)\]/g)]
+            .map(match => match[1]);
+        const firstLabel = labels.length > 0 ? labels[0] : "";
+        const index = tierOrder.indexOf(firstLabel);
+
+        return index >= 0
+            ? `${String(index).padStart(2, "0")}-${tier}`
+            : `99-${tier}`;
+    }
+
+    function buildGroupName(airport, region, tier) {
+        const regionLabel = airport.useTier
+            ? `${tier}${region.name}`
+            : region.name;
+
+        return `${region.flag}${airport.name}-${regionLabel}`;
+    }
+
+    // =================================================
+    // 4. 分析源节点，机场和地区各自隔离
+    // =================================================
+    const nodeRecords = [];
+    const groupBuckets = new Map();
+
+    for (const outbound of sourceOutbounds) {
+        if (!outbound || typeof outbound !== "object") {
+            continue;
+        }
+
+        const name = typeof outbound.tag === "string"
+            ? outbound.tag.trim()
+            : "";
+
+        if (!name) {
+            continue;
+        }
+
+        const record = {
+            outbound: outbound,
+            originalName: name,
+            name: name,
+            airport: null,
+            region: null,
+            tier: "",
+            groupName: null
+        };
+
+        nodeRecords.push(record);
+
+        const airportInfo = splitAirportName(name);
+
+        if (!airportInfo) {
+            continue;
+        }
+
+        const regionMatch = findRegion(airportInfo.suffix);
+
+        if (!regionMatch) {
+            continue;
+        }
+
+        const tier = airportInfo.airport.useTier
+            ? extractTier(airportInfo.suffix.slice(0, regionMatch.index))
+            : "";
+        const groupName = buildGroupName(
+            airportInfo.airport,
+            regionMatch.region,
+            tier
+        );
+        const bucketKey = [
+            airportInfo.airport.name,
+            regionMatch.region.name,
+            tier
+        ].join("|");
+
+        record.airport = airportInfo.airport;
+        record.region = regionMatch.region;
+        record.tier = tier;
+        record.groupName = groupName;
+
+        if (!groupBuckets.has(bucketKey)) {
+            groupBuckets.set(bucketKey, {
+                airport: airportInfo.airport,
+                region: regionMatch.region,
+                tier: tier,
+                groupName: groupName,
+                records: []
+            });
+        }
+
+        groupBuckets.get(bucketKey).records.push(record);
+    }
+
+    const airportOrder = new Map(
+        airports.map((airport, index) => [airport.name, index])
+    );
+    const regionOrderByAirport = new Map(
+        airports.map(airport => [
+            airport.name,
+            new Map(
+                airport.regionOrder.map((name, index) => [name, index])
+            )
+        ])
+    );
+    const orderedBuckets = [...groupBuckets.values()];
+
+    function getRegionSortIndex(airport, regionName) {
+        const order = regionOrderByAirport.get(airport.name);
+        const index = order ? order.get(regionName) : undefined;
+
+        return index === undefined ? regionConfigs.length : index;
+    }
+
+    orderedBuckets.sort((left, right) => {
+        const airportDiff =
+            airportOrder.get(left.airport.name) -
+            airportOrder.get(right.airport.name);
+
+        if (airportDiff !== 0) {
+            return airportDiff;
+        }
+
+        const regionDiff =
+            getRegionSortIndex(left.airport, left.region.name) -
+            getRegionSortIndex(right.airport, right.region.name);
+
+        if (regionDiff !== 0) {
+            return regionDiff;
+        }
+
+        return tierSortKey(left.tier).localeCompare(tierSortKey(right.tier));
+    });
+
+    // =================================================
+    // 5. 服务分流代理组配置
     // =================================================
     const serviceGroupConfigs = [
         { name: "🤖 AI" },
@@ -120,7 +416,7 @@ function main(input) {
     ];
 
     // =================================================
-    // 4. 节点标签原样保留，策略组标签按需避让
+    // 6. 节点标签原样保留，策略组标签按需避让
     // =================================================
     const usedTags = new Set();
 
@@ -148,38 +444,9 @@ function main(input) {
         usedTags.add(tag);
     }
 
-    function matchesRegion(nodeName, region) {
-        const lowerName = nodeName.toLowerCase();
-
-        return region.keywords.some(keyword =>
-            lowerName.includes(keyword.toLowerCase())
-        );
-    }
-
-    const nodeRecords = [];
-
-    for (const outbound of sourceOutbounds) {
-        if (!outbound || typeof outbound !== "object") {
-            continue;
-        }
-
-        const originalName = typeof outbound.tag === "string"
-            ? outbound.tag.trim()
-            : "";
-
-        if (!originalName) {
-            continue;
-        }
-
-        const isDeepHongKong = deepHongKongPattern.test(originalName);
-        registerNodeTag(originalName);
-
-        nodeRecords.push({
-            outbound: outbound,
-            originalName: originalName,
-            name: originalName,
-            isDeepHongKong: isDeepHongKong
-        });
+    for (const record of nodeRecords) {
+        registerNodeTag(record.originalName);
+        record.name = record.originalName;
     }
 
     for (const fixedTag of [
@@ -202,7 +469,7 @@ function main(input) {
     const directOutboundTag = uniqueGroupTag("DIRECT");
 
     // =================================================
-    // 5. Sing-box outbound 直通
+    // 7. Sing-box outbound 直通
     // 输入已是 sing-box 格式 outbounds，原样保留节点字段；
     // 仅移除 1.14.7 不支持的 tls.certificate_sha256。
     // =================================================
@@ -252,66 +519,43 @@ function main(input) {
         allNodeTags.push(record.name);
     }
 
-    const nodeTagSet = new Set(allNodeTags);
-
     // =================================================
-    // 6. 创建地区代理组
-    // 深港专线固定紧跟香港组之后。
+    // 8. 创建机场地区代理组
     // =================================================
     const regionGroups = [];
-    const regionTags = [];
+    const regionGroupMeta = new Map();
+    const nodeTagSet = new Set(allNodeTags);
 
-    for (const region of regionConfigs) {
-        const outboundTags = nodeRecords
-            .filter(record =>
-                matchesRegion(record.name, region) &&
-                !record.isDeepHongKong &&
-                nodeTagSet.has(record.name)
-            )
-            .map(record => record.name);
+    for (const bucket of orderedBuckets) {
+        const outboundTags = bucket.records
+            .map(record => record.name)
+            .filter(tag => nodeTagSet.has(tag));
 
-        if (outboundTags.length > 0) {
-            const group = {
-                type: "urltest",
-                tag: uniqueGroupTag(region.name),
-                outbounds: outboundTags,
-                url: testUrl,
-                interval: interval,
-                tolerance: 50,
-                interrupt_exist_connections: true
-            };
-
-            regionGroups.push(group);
-            regionTags.push(group.tag);
+        if (outboundTags.length === 0) {
+            continue;
         }
 
-        if (region.name === "🇭🇰 香港") {
-            const deepHongKongTags = nodeRecords
-                .filter(record =>
-                    record.isDeepHongKong &&
-                    nodeTagSet.has(record.name)
-                )
-                .map(record => record.name);
+        const group = {
+            type: "urltest",
+            tag: uniqueGroupTag(bucket.groupName),
+            outbounds: outboundTags,
+            url: testUrl,
+            interval: interval,
+            tolerance: 50,
+            interrupt_exist_connections: true
+        };
 
-            if (deepHongKongTags.length > 0) {
-                const deepHongKongGroup = {
-                    type: "urltest",
-                    tag: uniqueGroupTag(deepHongKongGroupName),
-                    outbounds: deepHongKongTags,
-                    url: testUrl,
-                    interval: interval,
-                    tolerance: 50,
-                    interrupt_exist_connections: true
-                };
-
-                regionGroups.push(deepHongKongGroup);
-                regionTags.push(deepHongKongGroup.tag);
-            }
-        }
+        regionGroups.push(group);
+        regionGroupMeta.set(group.tag, {
+            airport: bucket.airport,
+            region: bucket.region
+        });
     }
 
+    const regionTags = regionGroups.map(group => group.tag);
+
     // =================================================
-    // 7. 创建基础代理组
+    // 9. 创建基础代理组
     // =================================================
     const nodeTargets = allNodeTags.length > 0
         ? [...allNodeTags]
@@ -340,11 +584,6 @@ function main(input) {
         interrupt_exist_connections: true
     };
 
-    const rejectOutbound = {
-        type: "block",
-        tag: rejectTag
-    };
-
     const defaultProxyTarget = regionTags[0] || manualGroupName;
 
     const proxyGroup = {
@@ -360,8 +599,13 @@ function main(input) {
         interrupt_exist_connections: true
     };
 
+    const rejectOutbound = {
+        type: "block",
+        tag: rejectTag
+    };
+
     // =================================================
-    // 8. 创建服务分流代理组
+    // 10. 创建服务分流代理组
     // =================================================
     const commonOutbounds = [
         proxyGroupName,
@@ -393,7 +637,7 @@ function main(input) {
     }
 
     // =================================================
-    // 9. 规则集
+    // 11. 规则集
     // =================================================
     const geositeBase =
         "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/";
@@ -444,7 +688,7 @@ function main(input) {
     ];
 
     // =================================================
-    // 10. 分流规则
+    // 12. 分流规则
     // =================================================
     const groups = {
         ai: serviceGroupNames["🤖 AI"],
@@ -513,6 +757,7 @@ function main(input) {
 
             ruleSetRule(["geosite-github"], groups.github),
 
+            // Apple APNs
             routeRule({
                 domain_suffix: [
                     "push.apple.com",
@@ -522,6 +767,7 @@ function main(input) {
                 ]
             }, groups.appleApns),
 
+            // Apple 基础服务
             routeRule({
                 domain_suffix: [
                     "apple.com.cn",
@@ -669,7 +915,7 @@ function main(input) {
     };
 
     // =================================================
-    // 11. DNS 配置
+    // 13. DNS 配置
     // init 脚本输入只有 outbounds 节点列表，不包含 DNS 配置；
     // 固定启用 Fake-IP，与 Mihomo 初始化脚本保持一致。
     // =================================================
@@ -812,33 +1058,20 @@ function main(input) {
     }
 
     // =================================================
-    // 12. 地区代理组最终关键词复核
+    // 14. 地区代理组最终关键词复核
     // =================================================
-    const regionValidationConfigs = [
-        { name: "香港", keywords: ["香港", "HK"] },
-        { name: "日本", keywords: ["日本", "JP"] },
-        { name: "新加坡", keywords: ["新加坡", "SG"] },
-        { name: "台湾", keywords: ["台湾", "TW"] },
-        { name: "美国", keywords: ["美国", "US"] },
-        { name: "英国", keywords: ["英国", "UK"] },
-        { name: "德国", keywords: ["德国", "DE"] }
-    ];
     const removedRegionTags = new Set();
 
     for (const group of regionGroups) {
-        const region = regionValidationConfigs.find(item =>
-            group.tag.includes(item.name)
-        );
+        const meta = regionGroupMeta.get(group.tag);
 
-        if (!region) {
+        if (!meta || !Array.isArray(group.outbounds)) {
             continue;
         }
 
         group.outbounds = group.outbounds.filter(tag =>
             typeof tag === "string" &&
-            region.keywords.some(keyword =>
-                tag.toLowerCase().includes(keyword.toLowerCase())
-            )
+            matchesRegion(tag, meta.region)
         );
 
         if (group.outbounds.length === 0) {
@@ -870,7 +1103,7 @@ function main(input) {
         : (finalRegionTags[0] || manualGroupName);
 
     // =================================================
-    // 13. 汇总输出
+    // 15. 汇总输出
     // =================================================
     // Momo 通过固定 tag 读取透明代理入站参数：
     // - dns-in: direct + listen_port
@@ -913,7 +1146,7 @@ function main(input) {
         }
     ];
 
-    const result = {
+    const config = {
         log: {
             level: "info",
             timestamp: true
@@ -948,6 +1181,8 @@ function main(input) {
                 // 该值会被 Momo 的 mixin 覆盖。
                 external_controller: "0.0.0.0:9090",
                 external_ui: "ui",
+                // Momo 会用 UCI 的 external_control_api_secret 覆盖此值。
+                // 这里留空，避免把面板密码写死在配置模板中。
                 secret: ""
             },
             cache_file: {
@@ -956,22 +1191,18 @@ function main(input) {
         }
     };
 
-    console.log(`[Momo Sing-box Init] 节点数量：${nodeOutbounds.length}`);
-    console.log(`[Momo Sing-box Init] 地区组数量：${finalRegionTags.length}`);
-
-    if (skippedNodes.length > 0) {
-        console.log(`[Momo Sing-box Init] 跳过节点：${skippedNodes.length}`);
-
-        for (const item of skippedNodes) {
-            console.log(`  - ${item.name}: ${item.reason}`);
+    return {
+        config: config,
+        stats: {
+            nodes: nodeOutbounds.length,
+            skipped: skippedNodes,
+            regionGroups: finalRegionTags.length
         }
-    }
-
-    return result;
+    };
 }
 
 // =====================================================
-// 14. Sub-Store 文件脚本适配入口
+// 16. Sub-Store 文件脚本适配入口
 // =====================================================
 const source = $content ?? $files?.[0];
 
@@ -981,17 +1212,17 @@ if (!source) {
     );
 }
 
-let config;
+let input;
 
 try {
     if (typeof source === "string") {
         try {
-            config = JSON.parse(source);
+            input = JSON.parse(source);
         } catch (jsonError) {
-            config = ProxyUtils.yaml.safeLoad(source);
+            input = ProxyUtils.yaml.safeLoad(source);
         }
     } else {
-        config = source;
+        input = source;
     }
 } catch (error) {
     throw new Error(
@@ -999,15 +1230,24 @@ try {
     );
 }
 
-if (!config || typeof config !== "object" || Array.isArray(config)) {
-    throw new Error("[Momo Sing-box Init] 输入不是有效的订阅配置");
-}
+const result = main(input);
 
-const result = main(config);
-
-if (!result || typeof result !== "object") {
+if (!result || !result.config) {
     throw new Error("[Momo Sing-box Init] 配置生成失败");
 }
 
-$content = JSON.stringify(result, null, 2);
+$content = JSON.stringify(result.config, null, 2);
+
 console.log("[Momo Sing-box Init] 配置生成成功");
+console.log(`[Momo Sing-box Init] 节点数量：${result.stats.nodes}`);
+console.log(`[Momo Sing-box Init] 地区组数量：${result.stats.regionGroups}`);
+
+if (result.stats.skipped.length > 0) {
+    console.log(
+        `[Momo Sing-box Init] 跳过节点：${result.stats.skipped.length}`
+    );
+
+    for (const item of result.stats.skipped) {
+        console.log(`  - ${item.name}: ${item.reason}`);
+    }
+}
