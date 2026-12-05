@@ -129,7 +129,8 @@ function main(config) {
                 tag: name,
                 outbounds: matchedNodes,
                 url: testUrl,
-                interval: interval
+                interval: interval,
+                interrupt_exist_connections: true
             }
         };
     }
@@ -162,7 +163,8 @@ function main(config) {
         type: "selector",
         tag: manualGroupName,
         outbounds: [...nodeTargets],
-        default: nodeTargets[0]
+        default: nodeTargets[0],
+        interrupt_exist_connections: true
     };
 
     const autoGroup = {
@@ -171,7 +173,8 @@ function main(config) {
         outbounds: [...nodeTargets],
         url: testUrl,
         interval: interval,
-        tolerance: 50
+        tolerance: 50,
+        interrupt_exist_connections: true
     };
 
     // sing-box 没有 fallback 出站类型，使用 urltest 实现节点故障后的自动切换
@@ -181,7 +184,8 @@ function main(config) {
         outbounds: [...nodeTargets],
         url: testUrl,
         interval: interval,
-        tolerance: 0
+        tolerance: 0,
+        interrupt_exist_connections: true
     };
 
     const commonProxies = [
@@ -205,7 +209,8 @@ function main(config) {
             rejectTag,
             ...regionNames
         ],
-        default: autoGroupName
+        default: autoGroupName,
+        interrupt_exist_connections: true
     };
 
     const rejectOutbound = {
@@ -261,7 +266,8 @@ function main(config) {
                 defaultTag,
                 ...commonProxies.filter(tag => tag !== defaultTag)
             ],
-            default: defaultTag
+            default: defaultTag,
+            interrupt_exist_connections: true
         });
     }
 

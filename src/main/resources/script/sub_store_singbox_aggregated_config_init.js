@@ -538,7 +538,8 @@ function main(input) {
             outbounds: outboundTags,
             url: testUrl,
             interval: interval,
-            tolerance: 50
+            tolerance: 50,
+            interrupt_exist_connections: true
         };
 
         regionGroups.push(group);
@@ -576,7 +577,8 @@ function main(input) {
         outbounds: [...nodeTargets],
         url: testUrl,
         interval: interval,
-        tolerance: 50
+        tolerance: 50,
+        interrupt_exist_connections: true
     };
 
     // Sing-box 没有 fallback 出站类型，使用 urltest 实现故障切换。
@@ -586,7 +588,8 @@ function main(input) {
         outbounds: [...nodeTargets],
         url: testUrl,
         interval: interval,
-        tolerance: 0
+        tolerance: 0,
+        interrupt_exist_connections: true
     };
 
     const proxyGroup = {

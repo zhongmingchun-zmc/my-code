@@ -276,7 +276,8 @@ function main(input) {
                 outbounds: outboundTags,
                 url: testUrl,
                 interval: interval,
-                tolerance: 50
+                tolerance: 50,
+                interrupt_exist_connections: true
             };
 
             regionGroups.push(group);
@@ -298,7 +299,8 @@ function main(input) {
                     outbounds: deepHongKongTags,
                     url: testUrl,
                     interval: interval,
-                    tolerance: 50
+                    tolerance: 50,
+                    interrupt_exist_connections: true
                 };
 
                 regionGroups.push(deepHongKongGroup);
@@ -333,7 +335,8 @@ function main(input) {
         outbounds: [...nodeTargets],
         url: testUrl,
         interval: interval,
-        tolerance: 50
+        tolerance: 50,
+        interrupt_exist_connections: true
     };
 
     const fallbackGroup = {
@@ -342,7 +345,8 @@ function main(input) {
         outbounds: [...nodeTargets],
         url: testUrl,
         interval: interval,
-        tolerance: 0
+        tolerance: 0,
+        interrupt_exist_connections: true
     };
 
     const rejectOutbound = {
