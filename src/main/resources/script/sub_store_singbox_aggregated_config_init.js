@@ -13,8 +13,8 @@
  * 3. 按机场和地区分别创建策略组，机场之间不串组
  *
  * 当前支持：
- * - 良心云：🇨🇳良心云-香港、🇨🇳良心云-日本 等
- * - 老狗：🇨🇳老狗-[精品]香港、🇨🇳老狗-[优选]香港 等
+ * - 良心云：🇭🇰良心云-香港、🇯🇵良心云-日本 等
+ * - 老狗：🇭🇰老狗-[精品]香港、🇭🇰老狗-[优选]香港 等
  *
  * Sub-Store 文件脚本：
  * 前置操作：从订阅添加节点
@@ -47,12 +47,10 @@ function main(input) {
     const airports = [
         {
             name: "良心云",
-            groupPrefix: "🇨🇳良心云",
             useTier: false
         },
         {
             name: "老狗",
-            groupPrefix: "🇨🇳老狗",
             useTier: true
         }
     ];
@@ -64,30 +62,37 @@ function main(input) {
     const regionConfigs = [
         {
             name: "香港",
+            flag: "🇭🇰",
             keywords: ["香港", "HK", "Hong Kong"]
         },
         {
             name: "日本",
+            flag: "🇯🇵",
             keywords: ["日本", "JP", "Japan"]
         },
         {
             name: "新加坡",
+            flag: "🇸🇬",
             keywords: ["新加坡", "SG", "Singapore"]
         },
         {
             name: "台湾",
+            flag: "🇹🇼",
             keywords: ["台湾", "台灣", "TW", "Taiwan"]
         },
         {
             name: "美国",
+            flag: "🇺🇸",
             keywords: ["美国", "美國", "US", "United States"]
         },
         {
             name: "英国",
+            flag: "🇬🇧",
             keywords: ["英国", "英國", "UK", "United Kingdom", "London"]
         },
         {
             name: "德国",
+            flag: "🇩🇪",
             keywords: ["德国", "德國", "DE", "Germany", "German", "Frankfurt", "法兰克福"]
         }
     ];
@@ -200,7 +205,7 @@ function main(input) {
             ? `${tier}${region.name}`
             : region.name;
 
-        return `${airport.groupPrefix}-${regionLabel}`;
+        return `${region.flag}${airport.name}-${regionLabel}`;
     }
 
     // =================================================
