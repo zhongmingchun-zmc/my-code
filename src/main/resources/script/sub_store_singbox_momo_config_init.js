@@ -943,7 +943,11 @@ function main(input) {
         route: route,
         experimental: {
             clash_api: {
-                external_controller: "127.0.0.1:9090",
+                // Momo 面板通常从局域网访问，不能只监听 127.0.0.1。
+                // 如果 Momo UCI 设置了 external_control_api_listen，
+                // 该值会被 Momo 的 mixin 覆盖。
+                external_controller: "0.0.0.0:9090",
+                external_ui: "ui",
                 secret: ""
             },
             cache_file: {
