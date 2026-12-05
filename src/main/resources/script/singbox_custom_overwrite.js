@@ -9,6 +9,7 @@ function main(config) {
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const interval = "180s";
+    const ruleSetHttpClientTag = "rule-set-download";
 
     const nonNodeTypes = {
         direct: true,
@@ -289,8 +290,7 @@ function main(config) {
             tag: tag,
             type: "remote",
             format: "binary",
-            url: `${geositeBase}${name}.srs`,
-            download_detour: proxyGroupName
+            url: `${geositeBase}${name}.srs`
         };
     }
 
@@ -299,8 +299,7 @@ function main(config) {
             tag: tag,
             type: "remote",
             format: "binary",
-            url: `${geoipBase}${name}.srs`,
-            download_detour: proxyGroupName
+            url: `${geoipBase}${name}.srs`
         };
     }
 
@@ -567,8 +566,31 @@ function main(config) {
 
     route.final = groups.leak;
     route.rule_set = ruleSets;
+    route.default_http_client = ruleSetHttpClientTag;
     route.default_domain_resolver = {server: "dns-bootstrap"};
     config.route = route;
+
+    const httpClients = Array.isArray(config.http_clients)
+        ? config.http_clients
+        : [];
+    const httpClientIndex = httpClients.findIndex(client =>
+        client && client.tag === ruleSetHttpClientTag
+    );
+    const ruleSetHttpClient = {
+        tag: ruleSetHttpClientTag,
+        detour: proxyGroupName
+    };
+
+    if (httpClientIndex >= 0) {
+        httpClients[httpClientIndex] = {
+            ...httpClients[httpClientIndex],
+            ...ruleSetHttpClient
+        };
+    } else {
+        httpClients.push(ruleSetHttpClient);
+    }
+
+    config.http_clients = httpClients;
 
     // =========================
     // 9. DNS 配置

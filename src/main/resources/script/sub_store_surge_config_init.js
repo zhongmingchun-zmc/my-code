@@ -122,7 +122,7 @@
         { name: "🎮 Steam" },
         { name: "🛍️ Ubisoft-商城" },
         { name: "🎮 Ubisoft", defaultSelected: GROUP.direct },
-        { name: "🕹️ PlayStation-基础服务", defaultSelected: GROUP.proxy },
+        { name: "🕹️ PlayStation-基础服务", defaultSelected: GROUP.direct },
         { name: "🕹️ PlayStation", defaultSelected: GROUP.proxy },
         { name: "⏱️ SpeedTest", defaultSelected: GROUP.direct },
         { name: "☁️ CDN", defaultSelected: GROUP.proxy },

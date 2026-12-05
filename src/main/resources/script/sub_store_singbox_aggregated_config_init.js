@@ -30,6 +30,7 @@ function main(input) {
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const interval = "180s";
+    const ruleSetHttpClientTag = "rule-set-download";
 
     // =================================================
     // 1. 基础名称
@@ -332,7 +333,7 @@ function main(input) {
         { name: "🎮 Steam" },
         { name: "🛍️ Ubisoft-商城" },
         { name: "🎮 Ubisoft", defaultSelected: directGroupName },
-        { name: "🕹️ PlayStation-基础服务", defaultSelected: proxyGroupName },
+        { name: "🕹️ PlayStation-基础服务", defaultSelected: directGroupName },
         { name: "🕹️ PlayStation", defaultSelected: proxyGroupName },
         { name: "⏱️ SpeedTest", defaultSelected: directGroupName },
         { name: "☁️ CDN", defaultSelected: proxyGroupName },
@@ -985,8 +986,7 @@ function main(input) {
             tag: tag,
             type: "remote",
             format: "binary",
-            url: `${geositeBase}${name}.srs`,
-            download_detour: proxyGroupName
+            url: `${geositeBase}${name}.srs`
         };
     }
 
@@ -995,8 +995,7 @@ function main(input) {
             tag: tag,
             type: "remote",
             format: "binary",
-            url: `${geoipBase}${name}.srs`,
-            download_detour: proxyGroupName
+            url: `${geoipBase}${name}.srs`
         };
     }
 
@@ -1232,6 +1231,7 @@ function main(input) {
         ],
         final: groups.leak,
         rule_set: ruleSets,
+        default_http_client: ruleSetHttpClientTag,
         default_domain_resolver: {
             server: "dns-bootstrap"
         }
@@ -1444,6 +1444,12 @@ function main(input) {
             rules: dnsRules,
             final: dnsServerTags.foreign
         },
+        http_clients: [
+            {
+                tag: ruleSetHttpClientTag,
+                detour: proxyGroupName
+            }
+        ],
         inbounds: inbounds,
         outbounds: [
             proxyGroup,
