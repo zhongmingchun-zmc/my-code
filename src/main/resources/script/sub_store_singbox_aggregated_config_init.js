@@ -17,6 +17,7 @@
  * - 良心云：🇭🇰良心云-香港、🇯🇵良心云-日本 等
  * - 老狗：🇭🇰老狗-[精品]香港、🇭🇰老狗-[优选]香港 等
  * - 节点为 sing-box 原生格式，直接透传；仅移除 1.14.7 不支持的 tls.certificate_sha256
+ * - 提供 Rule / Global / Direct 出站模式（SFM 等客户端会显示模式切换控件）
  *
  * Sub-Store 文件脚本：
  * 前置操作：从订阅添加节点
@@ -738,6 +739,9 @@ function main(input) {
             { action: "sniff" },
             { protocol: "dns", action: "hijack-dns" },
 
+            routeRule({ clash_mode: "Direct" }, directGroupName),
+            routeRule({ clash_mode: "Global" }, proxyGroupName),
+
             routeRule({ ip_is_private: true }, directGroupName),
             ruleSetRule(["geosite-private"], directGroupName),
 
@@ -1009,6 +1013,16 @@ function main(input) {
             rule_set: ["geosite-private"],
             action: "route",
             server: dnsServerTags.local
+        },
+        {
+            clash_mode: "Direct",
+            action: "route",
+            server: dnsServerTags.bootstrap
+        },
+        {
+            clash_mode: "Global",
+            action: "route",
+            server: dnsServerTags.foreign
         },
         {
             rule_set: ["geosite-cn"],

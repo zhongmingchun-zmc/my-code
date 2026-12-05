@@ -14,6 +14,7 @@
  * - 香港、深港专线、日本、新加坡、台湾、美国、英国、德国地区组
  * - 地区组只包含实际存在且校验通过的节点
  * - 节点为 sing-box 原生格式，直接透传；仅移除 1.14.7 不支持的 tls.certificate_sha256
+ * - 提供 Rule / Global / Direct 出站模式（SFM 等客户端会显示模式切换控件）
  */
 function main(input) {
     const sourceConfig = input && typeof input === "object" && !Array.isArray(input)
@@ -494,6 +495,9 @@ function main(input) {
             { action: "sniff" },
             { protocol: "dns", action: "hijack-dns" },
 
+            routeRule({ clash_mode: "Direct" }, directGroupName),
+            routeRule({ clash_mode: "Global" }, proxyGroupName),
+
             routeRule({ ip_is_private: true }, directGroupName),
             ruleSetRule(["geosite-private"], directGroupName),
 
@@ -766,6 +770,16 @@ function main(input) {
             rule_set: ["geosite-private"],
             action: "route",
             server: dnsServerTags.local
+        },
+        {
+            clash_mode: "Direct",
+            action: "route",
+            server: dnsServerTags.bootstrap
+        },
+        {
+            clash_mode: "Global",
+            action: "route",
+            server: dnsServerTags.foreign
         },
         {
             rule_set: ["geosite-cn"],
