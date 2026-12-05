@@ -4,7 +4,7 @@
  * Version: 1.0.0
  * Runtime: Sub-Store
  *
- * 输入：Mihomo 格式的 proxies（完整配置或仅 proxies 数组）
+ * 输入：Sub-Store 分享链接（sing-box 格式），包含 `outbounds` 数组
  * 输出：可直接使用的 Sing-box JSON 配置
  *
  * 适用场景：
@@ -15,6 +15,7 @@
  * 当前支持：
  * - 良心云：🇭🇰良心云-香港、🇯🇵良心云-日本 等
  * - 老狗：🇭🇰老狗-[精品]香港、🇭🇰老狗-[优选]香港 等
+ * - 节点为 sing-box 原生格式，直接透传，不再做 Mihomo 转换
  *
  * Sub-Store 文件脚本：
  * 前置操作：从订阅添加节点
@@ -24,9 +25,9 @@ function main(input) {
     const sourceConfig = input && typeof input === "object" && !Array.isArray(input)
         ? input
         : {};
-    const sourceProxies = Array.isArray(input)
+    const sourceOutbounds = Array.isArray(input)
         ? input
-        : (Array.isArray(sourceConfig.proxies) ? sourceConfig.proxies : []);
+        : (Array.isArray(sourceConfig.outbounds) ? sourceConfig.outbounds : []);
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const interval = "180s";
@@ -261,13 +262,13 @@ function main(input) {
     const nodeRecords = [];
     const groupBuckets = new Map();
 
-    for (const proxy of sourceProxies) {
-        if (!proxy || typeof proxy !== "object") {
+    for (const outbound of sourceOutbounds) {
+        if (!outbound || typeof outbound !== "object") {
             continue;
         }
 
-        const name = typeof proxy.name === "string"
-            ? proxy.name.trim()
+        const name = typeof outbound.tag === "string"
+            ? outbound.tag.trim()
             : "";
 
         if (!name) {
@@ -275,7 +276,7 @@ function main(input) {
         }
 
         const record = {
-            proxy: proxy,
+            outbound: outbound,
             originalName: name,
             name: name,
             airport: null,
@@ -402,21 +403,11 @@ function main(input) {
     ];
 
     // =================================================
-    // 6. 预留标签并生成唯一节点标签
+    // 6. 节点标签原样保留，策略组标签按需避让
     // =================================================
-    const reservedTags = new Set([
-        proxyGroupName,
-        directGroupName,
-        manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
-        rejectTag,
-        ...serviceGroupConfigs.map(item => item.name),
-        ...orderedBuckets.map(bucket => bucket.groupName)
-    ]);
     const usedTags = new Set();
 
-    function uniqueTag(base) {
+    function uniqueGroupTag(base) {
         let tag = base;
         let index = 2;
 
@@ -429,532 +420,60 @@ function main(input) {
         return tag;
     }
 
+    function registerNodeTag(tag) {
+        if (usedTags.has(tag)) {
+            throw new Error(
+                `[Sing-box Aggregated Init] 输入节点标签重复：${tag}。` +
+                "为避免修改节点信息，脚本不会自动重命名，请先在前置订阅中处理重复标签。"
+            );
+        }
+
+        usedTags.add(tag);
+    }
+
     for (const record of nodeRecords) {
-        const tagWithSuffix = reservedTags.has(record.originalName)
-            ? `${record.originalName} (节点)`
-            : record.originalName;
+        registerNodeTag(record.originalName);
+        record.name = record.originalName;
+    }
 
-        record.name = uniqueTag(tagWithSuffix);
+    for (const fixedTag of [
+        proxyGroupName,
+        directGroupName,
+        manualGroupName,
+        autoGroupName,
+        fallbackGroupName,
+        rejectTag
+    ]) {
+        if (usedTags.has(fixedTag)) {
+            throw new Error(
+                `[Sing-box Aggregated Init] 节点标签与内置策略组冲突：${fixedTag}。` +
+                "为避免修改节点信息，请先在前置订阅中重命名该节点。"
+            );
+        }
+
+        usedTags.add(fixedTag);
     }
 
     // =================================================
-    // 7. Mihomo proxy 转 Sing-box outbound
+    // 7. Sing-box outbound 直通
+    // 输入已是 sing-box 格式 outbounds，原样保留节点字段，不做任何修改。
     // =================================================
-    function asBoolean(value) {
-        return value === true ||
-            value === 1 ||
-            ["true", "1", "on", "yes"].includes(String(value).toLowerCase());
-    }
-
-    function firstDefined(object, keys) {
-        if (!object || typeof object !== "object") {
-            return undefined;
-        }
-
-        for (const key of keys) {
-            if (object[key] !== undefined && object[key] !== null) {
-                return object[key];
-            }
-        }
-
-        return undefined;
-    }
-
-    function isIpAddress(host) {
-        const value = String(host || "").trim();
-
-        if (!value) {
-            return false;
-        }
-
-        if (value.includes(":")) {
-            return true;
-        }
-
-        return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(value);
-    }
-
-    function normalizeAlpn(value) {
-        if (Array.isArray(value)) {
-            return value.map(item => String(item)).filter(Boolean);
-        }
-
-        if (typeof value === "string" && value.trim()) {
-            return value.split(",").map(item => item.trim()).filter(Boolean);
-        }
-
-        return undefined;
-    }
-
-    const supportedUtlsFingerprints = new Set([
-        "chrome",
-        "firefox",
-        "edge",
-        "safari",
-        "360",
-        "qq",
-        "ios",
-        "android",
-        "random",
-        "randomized"
+    const nonProxyOutboundTypes = new Set([
+        "direct",
+        "block",
+        "dns",
+        "selector",
+        "urltest"
     ]);
 
-    function normalizeUtlsFingerprint(value) {
-        const fingerprint = String(value ?? "").trim().toLowerCase();
+    function buildNodeOutbound(outbound) {
+        const type = String(outbound.type || "").toLowerCase();
 
-        if (!fingerprint) {
-            return "chrome";
+        if (nonProxyOutboundTypes.has(type)) {
+            return null;
         }
 
-        if (supportedUtlsFingerprints.has(fingerprint)) {
-            return fingerprint;
-        }
-
-        if (/^chrome_/.test(fingerprint)) {
-            return "chrome";
-        }
-
-        if (fingerprint.includes("firefox")) {
-            return "firefox";
-        }
-
-        if (fingerprint.includes("safari")) {
-            return "safari";
-        }
-
-        if (fingerprint.includes("chrome")) {
-            return "chrome";
-        }
-
-        if (fingerprint.includes("edge")) {
-            return "edge";
-        }
-
-        if (fingerprint.includes("android")) {
-            return "android";
-        }
-
-        if (fingerprint.includes("ios")) {
-            return "ios";
-        }
-
-        if (fingerprint.includes("360")) {
-            return "360";
-        }
-
-        if (fingerprint.includes("qq")) {
-            return "qq";
-        }
-
-        return "chrome";
-    }
-
-    function buildTls(proxy) {
-        const realityOptions =
-            proxy["reality-opts"] ||
-            proxy.reality ||
-            {};
-        const publicKey = firstDefined(realityOptions, [
-            "public-key",
-            "publicKey",
-            "public_key"
-        ]);
-        const shortId = firstDefined(realityOptions, [
-            "short-id",
-            "shortId",
-            "short_id"
-        ]);
-        const serverName = firstDefined(proxy, [
-            "servername",
-            "serverName",
-            "sni"
-        ]);
-        const tlsEnabled =
-            asBoolean(proxy.tls) ||
-            Boolean(publicKey) ||
-            Boolean(serverName);
-
-        if (!tlsEnabled) {
-            return undefined;
-        }
-
-        const tls = {
-            enabled: true
-        };
-
-        if (serverName) {
-            tls.server_name = String(serverName);
-        }
-
-        if (asBoolean(proxy["skip-cert-verify"])) {
-            tls.insecure = true;
-        }
-
-        const alpn = normalizeAlpn(proxy.alpn);
-
-        if (alpn && alpn.length > 0) {
-            tls.alpn = alpn;
-        }
-
-        const fingerprint = firstDefined(proxy, [
-            "client-fingerprint",
-            "clientFingerprint"
-        ]);
-
-        if (fingerprint || publicKey) {
-            tls.utls = {
-                enabled: true,
-                fingerprint: fingerprint
-                    ? normalizeUtlsFingerprint(fingerprint)
-                    : "chrome"
-            };
-        }
-
-        if (publicKey) {
-            tls.reality = {
-                enabled: true,
-                public_key: String(publicKey)
-            };
-
-            if (shortId) {
-                tls.reality.short_id = String(shortId);
-            }
-        }
-
-        return tls;
-    }
-
-    function buildTransport(proxy) {
-        const network = String(proxy.network || "tcp").toLowerCase();
-
-        if (network === "ws" || network === "websocket") {
-            const wsOptions = proxy["ws-opts"] || proxy["ws-options"] || {};
-            const wsPath = firstDefined(wsOptions, ["path", "ws-path"]) ||
-                proxy.path;
-            const headers = wsOptions.headers &&
-                typeof wsOptions.headers === "object"
-                ? { ...wsOptions.headers }
-                : {};
-            const wsHost = firstDefined(wsOptions, ["host"]) ||
-                proxy["ws-host"];
-
-            if (wsHost &&
-                !Object.keys(headers).some(key =>
-                    key.toLowerCase() === "host"
-                )) {
-                headers.Host = wsHost;
-            }
-
-            const transport = {
-                type: "ws"
-            };
-
-            if (wsPath) {
-                transport.path = String(wsPath);
-            }
-
-            if (Object.keys(headers).length > 0) {
-                transport.headers = headers;
-            }
-
-            const maxEarlyData = firstDefined(wsOptions, [
-                "max-early-data",
-                "maxEarlyData"
-            ]);
-
-            if (maxEarlyData !== undefined) {
-                transport.max_early_data = Number(maxEarlyData);
-            }
-
-            const earlyDataHeaderName = firstDefined(wsOptions, [
-                "early-data-header-name",
-                "earlyDataHeaderName"
-            ]);
-
-            if (earlyDataHeaderName) {
-                transport.early_data_header_name = String(
-                    earlyDataHeaderName
-                );
-            }
-
-            return transport;
-        }
-
-        if (network === "grpc") {
-            const grpcOptions = proxy["grpc-opts"] || {};
-            const serviceName = firstDefined(grpcOptions, [
-                "grpc-service-name",
-                "serviceName",
-                "service-name"
-            ]) || proxy["grpc-service-name"];
-            const transport = {
-                type: "grpc"
-            };
-
-            if (serviceName) {
-                transport.service_name = String(serviceName);
-            }
-
-            return transport;
-        }
-
-        if (network === "httpupgrade") {
-            const options =
-                proxy["httpupgrade-opts"] ||
-                proxy["ws-opts"] ||
-                {};
-            const transport = {
-                type: "httpupgrade"
-            };
-            const path = firstDefined(options, ["path"]) || proxy.path;
-            const host = firstDefined(options, ["host"]) ||
-                proxy["ws-host"];
-
-            if (host) {
-                transport.host = String(host);
-            }
-
-            if (path) {
-                transport.path = String(path);
-            }
-
-            return transport;
-        }
-
-        return undefined;
-    }
-
-    function buildShadowsocksPlugin(proxy) {
-        const plugin = String(proxy.plugin || "").toLowerCase();
-        const options =
-            proxy["plugin-opts"] ||
-            proxy["plugin_opts"] ||
-            {};
-
-        if (plugin === "obfs") {
-            const parts = [];
-            const mode = firstDefined(options, ["mode", "obfs"]);
-            const host = firstDefined(options, ["host", "obfs-host"]);
-
-            if (mode) {
-                parts.push(`obfs=${mode}`);
-            }
-
-            if (host) {
-                parts.push(`obfs-host=${host}`);
-            }
-
-            return {
-                plugin: "obfs-local",
-                plugin_opts: parts.join(";")
-            };
-        }
-
-        if (plugin === "v2ray-plugin") {
-            const parts = ["mode=websocket"];
-            const host = firstDefined(options, ["host"]);
-            const path = firstDefined(options, ["path"]);
-
-            if (host) {
-                parts.push(`host=${host}`);
-            }
-
-            if (path) {
-                parts.push(`path=${path}`);
-            }
-
-            if (asBoolean(options.tls)) {
-                parts.push("tls");
-            }
-
-            return {
-                plugin: "v2ray-plugin",
-                plugin_opts: parts.join(";")
-            };
-        }
-
-        return {};
-    }
-
-    function convertProxy(proxy, tag) {
-        const type = String(proxy.type || "").toLowerCase();
-        const server = String(
-            firstDefined(proxy, ["server", "address", "host"]) || ""
-        ).trim();
-        const port = Number(proxy.port);
-
-        if (!server ||
-            !Number.isInteger(port) ||
-            port < 1 ||
-            port > 65535) {
-            return {
-                ok: false,
-                reason: "缺少有效的 server 或 port"
-            };
-        }
-
-        let outbound;
-
-        switch (type) {
-            case "vless": {
-                const uuid = firstDefined(proxy, ["uuid", "id"]);
-
-                if (!uuid) {
-                    return { ok: false, reason: "缺少 uuid" };
-                }
-
-                outbound = {
-                    type: "vless",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    uuid: String(uuid)
-                };
-
-                if (proxy.flow) {
-                    outbound.flow = String(proxy.flow);
-                }
-
-                if (asBoolean(proxy.udp)) {
-                    outbound.packet_encoding = String(
-                        firstDefined(proxy, [
-                            "packet-encoding",
-                            "packetEncoding"
-                        ]) || "xudp"
-                    );
-                }
-
-                break;
-            }
-
-            case "vmess": {
-                const uuid = firstDefined(proxy, ["uuid", "id"]);
-
-                if (!uuid) {
-                    return { ok: false, reason: "缺少 uuid" };
-                }
-
-                outbound = {
-                    type: "vmess",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    uuid: String(uuid),
-                    security: String(proxy.cipher || "auto"),
-                    alter_id: Number(
-                        firstDefined(proxy, ["alterId", "alter-id"]) || 0
-                    )
-                };
-
-                if (asBoolean(proxy.udp)) {
-                    outbound.packet_encoding = String(
-                        firstDefined(proxy, [
-                            "packet-encoding",
-                            "packetEncoding"
-                        ]) || "xudp"
-                    );
-                }
-
-                break;
-            }
-
-            case "trojan": {
-                const password = firstDefined(proxy, [
-                    "password",
-                    "token"
-                ]);
-
-                if (!password) {
-                    return { ok: false, reason: "缺少 password" };
-                }
-
-                outbound = {
-                    type: "trojan",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    password: String(password)
-                };
-                break;
-            }
-
-            case "anytls": {
-                const password = firstDefined(proxy, [
-                    "password",
-                    "token"
-                ]);
-
-                if (!password) {
-                    return { ok: false, reason: "缺少 password" };
-                }
-
-                outbound = {
-                    type: "anytls",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    password: String(password)
-                };
-                break;
-            }
-
-            case "ss":
-            case "shadowsocks": {
-                const method = firstDefined(proxy, [
-                    "cipher",
-                    "encrypt-method",
-                    "method"
-                ]);
-                const password = firstDefined(proxy, [
-                    "password",
-                    "token"
-                ]);
-
-                if (!method || !password) {
-                    return { ok: false, reason: "缺少 cipher 或 password" };
-                }
-
-                outbound = {
-                    type: "shadowsocks",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    method: String(method),
-                    password: String(password),
-                    ...buildShadowsocksPlugin(proxy)
-                };
-                break;
-            }
-
-            default:
-                return {
-                    ok: false,
-                    reason: `暂不支持的节点类型 ${type || "(空)"}`
-                };
-        }
-
-        const tls = buildTls(proxy);
-
-        if (tls) {
-            outbound.tls = tls;
-        }
-
-        const transport = buildTransport(proxy);
-
-        if (transport) {
-            outbound.transport = transport;
-        }
-
-        if (!isIpAddress(server)) {
-            outbound.domain_resolver = {
-                server: "dns-bootstrap"
-            };
-        }
-
-        return {
-            ok: true,
-            outbound: outbound
-        };
+        return JSON.parse(JSON.stringify(outbound));
     }
 
     const nodeOutbounds = [];
@@ -962,17 +481,17 @@ function main(input) {
     const skippedNodes = [];
 
     for (const record of nodeRecords) {
-        const converted = convertProxy(record.proxy, record.name);
+        const node = buildNodeOutbound(record.outbound);
 
-        if (!converted.ok) {
+        if (!node) {
             skippedNodes.push({
                 name: record.name,
-                reason: converted.reason
+                reason: "非代理节点类型，已跳过"
             });
             continue;
         }
 
-        nodeOutbounds.push(converted.outbound);
+        nodeOutbounds.push(node);
         allNodeTags.push(record.name);
     }
 
@@ -994,7 +513,7 @@ function main(input) {
 
         const group = {
             type: "urltest",
-            tag: bucket.groupName,
+            tag: uniqueGroupTag(bucket.groupName),
             outbounds: outboundTags,
             url: testUrl,
             interval: interval,
@@ -1083,7 +602,7 @@ function main(input) {
     const serviceGroupNames = {};
 
     for (const item of serviceGroupConfigs) {
-        const tag = uniqueTag(item.name);
+        const tag = uniqueGroupTag(item.name);
         const defaultTag = item.defaultSelected || proxyGroupName;
 
         serviceGroupNames[item.name] = tag;
@@ -1566,8 +1085,7 @@ function main(input) {
             tag: "tun-in",
             address: ["172.19.0.1/30"],
             auto_route: true,
-            strict_route: true,
-            stack: "gvisor"
+            strict_route: true
         }
     ];
 
@@ -1624,19 +1142,25 @@ const source = $content ?? $files?.[0];
 
 if (!source) {
     throw new Error(
-        "[Sing-box Aggregated Init] 未获取到输入内容，请检查前置「从订阅添加节点」操作"
+        "[Sing-box Aggregated Init] 未获取到输入内容，请检查前置「从订阅添加节点」是否以 sing-box 格式输出"
     );
 }
 
 let input;
 
 try {
-    input = typeof source === "string"
-        ? ProxyUtils.yaml.safeLoad(source)
-        : source;
+    if (typeof source === "string") {
+        try {
+            input = JSON.parse(source);
+        } catch (jsonError) {
+            input = ProxyUtils.yaml.safeLoad(source);
+        }
+    } else {
+        input = source;
+    }
 } catch (error) {
     throw new Error(
-        `[Sing-box Aggregated Init] YAML 解析失败：${error.message}`
+        `[Sing-box Aggregated Init] 输入解析失败：${error.message}`
     );
 }
 

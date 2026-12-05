@@ -4,21 +4,22 @@
  * Version: 1.0.0
  * Runtime: Sub-Store
  *
- * 输入：Sub-Store 通用 YAML，包含 Mihomo 格式的 `proxies` 数组
+ * 输入：Sub-Store 分享链接（sing-box 格式），包含 `outbounds` 数组
  * 输出：仅包含 mixed 本地代理入站的 Sing-box JSON 配置
  *
  * 用途：
  * - Android 官方 Sing-box SFA 的非 TUN 诊断配置
  * - 不创建 Android VPN/TUN，只监听 127.0.0.1:7890
  * - 节点、地区组、服务组、DNS 和分流规则与 sub_store_singbox_config_init.js 保持一致
+ * - 节点为 sing-box 原生格式，直接透传，不再做 Mihomo 转换
  */
 function main(input) {
     const sourceConfig = input && typeof input === "object" && !Array.isArray(input)
         ? input
         : {};
-    const sourceProxies = Array.isArray(input)
+    const sourceOutbounds = Array.isArray(input)
         ? input
-        : (Array.isArray(sourceConfig.proxies) ? sourceConfig.proxies : []);
+        : (Array.isArray(sourceConfig.outbounds) ? sourceConfig.outbounds : []);
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const interval = "180s";
@@ -103,22 +104,11 @@ function main(input) {
     ];
 
     // =================================================
-    // 4. 节点名称预留与去重
+    // 4. 节点标签原样保留，策略组标签按需避让
     // =================================================
-    const reservedTags = new Set([
-        proxyGroupName,
-        directGroupName,
-        manualGroupName,
-        autoGroupName,
-        fallbackGroupName,
-        rejectTag,
-        deepHongKongGroupName,
-        ...serviceGroupConfigs.map(item => item.name),
-        ...regionConfigs.map(region => region.name)
-    ]);
     const usedTags = new Set();
 
-    function uniqueTag(base) {
+    function uniqueGroupTag(base) {
         let tag = base;
         let index = 2;
 
@@ -131,6 +121,17 @@ function main(input) {
         return tag;
     }
 
+    function registerNodeTag(tag) {
+        if (usedTags.has(tag)) {
+            throw new Error(
+                `[Sing-box Android Non-TUN] 输入节点标签重复：${tag}。` +
+                "为避免修改节点信息，脚本不会自动重命名，请先在前置订阅中处理重复标签。"
+            );
+        }
+
+        usedTags.add(tag);
+    }
+
     function matchesRegion(nodeName, region) {
         const lowerName = nodeName.toLowerCase();
 
@@ -141,13 +142,13 @@ function main(input) {
 
     const nodeRecords = [];
 
-    for (const proxy of sourceProxies) {
-        if (!proxy || typeof proxy !== "object") {
+    for (const outbound of sourceOutbounds) {
+        if (!outbound || typeof outbound !== "object") {
             continue;
         }
 
-        const originalName = typeof proxy.name === "string"
-            ? proxy.name.trim()
+        const originalName = typeof outbound.tag === "string"
+            ? outbound.tag.trim()
             : "";
 
         if (!originalName) {
@@ -158,680 +159,55 @@ function main(input) {
         const region = isDeepHongKong
             ? null
             : regionConfigs.find(item => matchesRegion(originalName, item)) || null;
-        const nameWithSuffix = reservedTags.has(originalName)
-            ? `${originalName} (节点)`
-            : originalName;
-        const name = uniqueTag(nameWithSuffix);
+        registerNodeTag(originalName);
 
         nodeRecords.push({
-            proxy: proxy,
+            outbound: outbound,
             originalName: originalName,
-            name: name,
+            name: originalName,
             region: region,
             isDeepHongKong: isDeepHongKong
         });
     }
 
+    for (const fixedTag of [
+        proxyGroupName,
+        directGroupName,
+        manualGroupName,
+        autoGroupName,
+        fallbackGroupName,
+        rejectTag
+    ]) {
+        if (usedTags.has(fixedTag)) {
+            throw new Error(
+                `[Sing-box Android Non-TUN] 节点标签与内置策略组冲突：${fixedTag}。` +
+                "为避免修改节点信息，请先在前置订阅中重命名该节点。"
+            );
+        }
+
+        usedTags.add(fixedTag);
+    }
+
     // =================================================
-    // 5. Mihomo proxy 转 Sing-box outbound
+    // 5. Sing-box outbound 直通
+    // 输入已是 sing-box 格式 outbounds，原样保留节点字段，不做任何修改。
     // =================================================
-    function asBoolean(value) {
-        return value === true ||
-            value === 1 ||
-            ["true", "1", "on", "yes"].includes(String(value).toLowerCase());
-    }
-
-    function firstDefined(object, keys) {
-        if (!object || typeof object !== "object") {
-            return undefined;
-        }
-
-        for (const key of keys) {
-            if (object[key] !== undefined && object[key] !== null) {
-                return object[key];
-            }
-        }
-
-        return undefined;
-    }
-
-    function isIpAddress(host) {
-        const value = String(host || "").trim();
-
-        if (!value) {
-            return false;
-        }
-
-        if (value.includes(":")) {
-            return true;
-        }
-
-        return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(value);
-    }
-
-    function normalizeAlpn(value) {
-        if (Array.isArray(value)) {
-            return value.map(item => String(item)).filter(Boolean);
-        }
-
-        if (typeof value === "string" && value.trim()) {
-            return value.split(",").map(item => item.trim()).filter(Boolean);
-        }
-
-        return undefined;
-    }
-
-    const supportedUtlsFingerprints = new Set([
-        "chrome",
-        "firefox",
-        "edge",
-        "safari",
-        "360",
-        "qq",
-        "ios",
-        "android",
-        "random",
-        "randomized"
+    const nonProxyOutboundTypes = new Set([
+        "direct",
+        "block",
+        "dns",
+        "selector",
+        "urltest"
     ]);
 
-    function normalizeUtlsFingerprint(value) {
-        const fingerprint = String(value ?? "").trim().toLowerCase();
+    function buildNodeOutbound(outbound) {
+        const type = String(outbound.type || "").toLowerCase();
 
-        if (!fingerprint) {
-            return "chrome";
+        if (nonProxyOutboundTypes.has(type)) {
+            return null;
         }
 
-        if (supportedUtlsFingerprints.has(fingerprint)) {
-            return fingerprint;
-        }
-
-        if (/^chrome_/.test(fingerprint)) {
-            return "chrome";
-        }
-
-        if (fingerprint.includes("firefox")) {
-            return "firefox";
-        }
-
-        if (fingerprint.includes("safari")) {
-            return "safari";
-        }
-
-        if (fingerprint.includes("chrome")) {
-            return "chrome";
-        }
-
-        if (fingerprint.includes("edge")) {
-            return "edge";
-        }
-
-        if (fingerprint.includes("android")) {
-            return "android";
-        }
-
-        if (fingerprint.includes("ios")) {
-            return "ios";
-        }
-
-        if (fingerprint.includes("360")) {
-            return "360";
-        }
-
-        if (fingerprint.includes("qq")) {
-            return "qq";
-        }
-
-        return "chrome";
-    }
-
-    function buildTls(proxy, forceEnabled) {
-        const realityOptions =
-            proxy["reality-opts"] ||
-            proxy.reality ||
-            {};
-        const publicKey = firstDefined(realityOptions, [
-            "public-key",
-            "publicKey",
-            "public_key"
-        ]);
-        const shortId = firstDefined(realityOptions, [
-            "short-id",
-            "shortId",
-            "short_id"
-        ]);
-        const serverName = firstDefined(proxy, [
-            "servername",
-            "serverName",
-            "sni"
-        ]);
-        const tlsEnabled =
-            forceEnabled ||
-            asBoolean(proxy.tls) ||
-            Boolean(publicKey) ||
-            Boolean(serverName);
-
-        if (!tlsEnabled) {
-            return undefined;
-        }
-
-        const tls = {
-            enabled: true
-        };
-
-        if (serverName) {
-            tls.server_name = String(serverName);
-        }
-
-        if (asBoolean(proxy["skip-cert-verify"])) {
-            tls.insecure = true;
-        }
-
-        const alpn = normalizeAlpn(proxy.alpn);
-
-        if (alpn && alpn.length > 0) {
-            tls.alpn = alpn;
-        }
-
-        const fingerprint = firstDefined(proxy, [
-            "client-fingerprint",
-            "clientFingerprint"
-        ]);
-
-        if (fingerprint || publicKey) {
-            tls.utls = {
-                enabled: true,
-                fingerprint: fingerprint
-                    ? normalizeUtlsFingerprint(fingerprint)
-                    : "chrome"
-            };
-        }
-
-        if (publicKey) {
-            tls.reality = {
-                enabled: true,
-                public_key: String(publicKey)
-            };
-
-            if (shortId) {
-                tls.reality.short_id = String(shortId);
-            }
-        }
-
-        return tls;
-    }
-
-    function buildTransport(proxy) {
-        const network = String(proxy.network || "tcp").toLowerCase();
-
-        if (network === "ws" || network === "websocket") {
-            const wsOptions = proxy["ws-opts"] || proxy["ws-options"] || {};
-            const wsPath = firstDefined(wsOptions, ["path", "ws-path"]) ||
-                proxy.path;
-            const headers = wsOptions.headers &&
-                typeof wsOptions.headers === "object"
-                ? { ...wsOptions.headers }
-                : {};
-            const wsHost = firstDefined(wsOptions, ["host"]) ||
-                proxy["ws-host"];
-
-            if (wsHost &&
-                !Object.keys(headers).some(key =>
-                    key.toLowerCase() === "host"
-                )) {
-                headers.Host = wsHost;
-            }
-
-            const transport = {
-                type: "ws"
-            };
-
-            if (wsPath) {
-                transport.path = String(wsPath);
-            }
-
-            if (Object.keys(headers).length > 0) {
-                transport.headers = headers;
-            }
-
-            const maxEarlyData = firstDefined(wsOptions, [
-                "max-early-data",
-                "maxEarlyData"
-            ]);
-
-            if (maxEarlyData !== undefined) {
-                transport.max_early_data = Number(maxEarlyData);
-            }
-
-            const earlyDataHeaderName = firstDefined(wsOptions, [
-                "early-data-header-name",
-                "earlyDataHeaderName"
-            ]);
-
-            if (earlyDataHeaderName) {
-                transport.early_data_header_name = String(
-                    earlyDataHeaderName
-                );
-            }
-
-            return transport;
-        }
-
-        if (network === "grpc") {
-            const grpcOptions = proxy["grpc-opts"] || {};
-            const serviceName = firstDefined(grpcOptions, [
-                "grpc-service-name",
-                "serviceName",
-                "service-name"
-            ]) || proxy["grpc-service-name"];
-            const transport = {
-                type: "grpc"
-            };
-
-            if (serviceName) {
-                transport.service_name = String(serviceName);
-            }
-
-            return transport;
-        }
-
-        if (network === "httpupgrade") {
-            const options =
-                proxy["httpupgrade-opts"] ||
-                proxy["ws-opts"] ||
-                {};
-            const transport = {
-                type: "httpupgrade"
-            };
-            const path = firstDefined(options, ["path"]) || proxy.path;
-            const host = firstDefined(options, ["host"]) ||
-                proxy["ws-host"];
-
-            if (host) {
-                transport.host = String(host);
-            }
-
-            if (path) {
-                transport.path = String(path);
-            }
-
-            return transport;
-        }
-
-        return undefined;
-    }
-
-    function buildShadowsocksPlugin(proxy) {
-        const plugin = String(proxy.plugin || "").toLowerCase();
-        const options =
-            proxy["plugin-opts"] ||
-            proxy["plugin_opts"] ||
-            {};
-
-        if (plugin === "obfs") {
-            const parts = [];
-            const mode = firstDefined(options, ["mode", "obfs"]);
-            const host = firstDefined(options, ["host", "obfs-host"]);
-
-            if (mode) {
-                parts.push(`obfs=${mode}`);
-            }
-
-            if (host) {
-                parts.push(`obfs-host=${host}`);
-            }
-
-            return {
-                plugin: "obfs-local",
-                plugin_opts: parts.join(";")
-            };
-        }
-
-        if (plugin === "v2ray-plugin") {
-            const parts = ["mode=websocket"];
-            const host = firstDefined(options, ["host"]);
-            const path = firstDefined(options, ["path"]);
-
-            if (host) {
-                parts.push(`host=${host}`);
-            }
-
-            if (path) {
-                parts.push(`path=${path}`);
-            }
-
-            if (asBoolean(options.tls)) {
-                parts.push("tls");
-            }
-
-            return {
-                plugin: "v2ray-plugin",
-                plugin_opts: parts.join(";")
-            };
-        }
-
-        return {};
-    }
-
-    function convertProxy(proxy, tag) {
-        const type = String(proxy.type || "").toLowerCase();
-        const server = String(
-            firstDefined(proxy, ["server", "address", "host"]) || ""
-        ).trim();
-        const port = Number(proxy.port);
-
-        if (!server ||
-            !Number.isInteger(port) ||
-            port < 1 ||
-            port > 65535) {
-            return {
-                ok: false,
-                reason: "缺少有效的 server 或 port"
-            };
-        }
-
-        let outbound;
-        let forceTls = false;
-
-        switch (type) {
-            case "vless": {
-                const uuid = firstDefined(proxy, ["uuid", "id"]);
-
-                if (!uuid) {
-                    return { ok: false, reason: "缺少 uuid" };
-                }
-
-                outbound = {
-                    type: "vless",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    uuid: String(uuid)
-                };
-
-                if (proxy.flow) {
-                    outbound.flow = String(proxy.flow);
-                }
-
-                if (asBoolean(proxy.udp)) {
-                    outbound.packet_encoding = String(
-                        firstDefined(proxy, [
-                            "packet-encoding",
-                            "packetEncoding"
-                        ]) || "xudp"
-                    );
-                }
-
-                break;
-            }
-
-            case "vmess": {
-                const uuid = firstDefined(proxy, ["uuid", "id"]);
-
-                if (!uuid) {
-                    return { ok: false, reason: "缺少 uuid" };
-                }
-
-                outbound = {
-                    type: "vmess",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    uuid: String(uuid),
-                    security: String(proxy.cipher || "auto"),
-                    alter_id: Number(
-                        firstDefined(proxy, ["alterId", "alter-id"]) || 0
-                    )
-                };
-
-                if (asBoolean(proxy.udp)) {
-                    outbound.packet_encoding = String(
-                        firstDefined(proxy, [
-                            "packet-encoding",
-                            "packetEncoding"
-                        ]) || "xudp"
-                    );
-                }
-
-                break;
-            }
-
-            case "trojan": {
-                const password = firstDefined(proxy, [
-                    "password",
-                    "token"
-                ]);
-
-                if (!password) {
-                    return { ok: false, reason: "缺少 password" };
-                }
-
-                outbound = {
-                    type: "trojan",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    password: String(password)
-                };
-                forceTls = true;
-                break;
-            }
-
-            case "anytls": {
-                const password = firstDefined(proxy, [
-                    "password",
-                    "token"
-                ]);
-
-                if (!password) {
-                    return { ok: false, reason: "缺少 password" };
-                }
-
-                outbound = {
-                    type: "anytls",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    password: String(password)
-                };
-                forceTls = true;
-                break;
-            }
-
-            case "ss":
-            case "shadowsocks": {
-                const method = firstDefined(proxy, [
-                    "cipher",
-                    "encrypt-method",
-                    "method"
-                ]);
-                const password = firstDefined(proxy, [
-                    "password",
-                    "token"
-                ]);
-
-                if (!method || !password) {
-                    return { ok: false, reason: "缺少 cipher 或 password" };
-                }
-
-                outbound = {
-                    type: "shadowsocks",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    method: String(method),
-                    password: String(password),
-                    ...buildShadowsocksPlugin(proxy)
-                };
-                break;
-            }
-
-            case "hysteria2":
-            case "hy2": {
-                const password = firstDefined(proxy, [
-                    "password",
-                    "auth"
-                ]);
-
-                if (!password) {
-                    return { ok: false, reason: "缺少 password" };
-                }
-
-                outbound = {
-                    type: "hysteria2",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    password: String(password)
-                };
-
-                const obfs = firstDefined(proxy, ["obfs"]);
-                const obfsPassword = firstDefined(proxy, [
-                    "obfs-password",
-                    "obfsPassword"
-                ]);
-
-                if (obfs && obfsPassword) {
-                    outbound.obfs = {
-                        type: String(obfs),
-                        password: String(obfsPassword)
-                    };
-                }
-
-                const upMbps = firstDefined(proxy, ["up", "up-mbps", "upMbps"]);
-                const downMbps = firstDefined(proxy, [
-                    "down",
-                    "down-mbps",
-                    "downMbps"
-                ]);
-
-                if (upMbps !== undefined) {
-                    outbound.up_mbps = Number(upMbps);
-                }
-
-                if (downMbps !== undefined) {
-                    outbound.down_mbps = Number(downMbps);
-                }
-
-                forceTls = true;
-                break;
-            }
-
-            case "tuic": {
-                const uuid = firstDefined(proxy, ["uuid", "id"]);
-                const password = firstDefined(proxy, ["password", "token"]);
-
-                if (!uuid || !password) {
-                    return { ok: false, reason: "缺少 uuid 或 password" };
-                }
-
-                outbound = {
-                    type: "tuic",
-                    tag: tag,
-                    server: server,
-                    server_port: port,
-                    uuid: String(uuid),
-                    password: String(password)
-                };
-
-                const congestionControl = firstDefined(proxy, [
-                    "congestion-controller",
-                    "congestion_control",
-                    "congestionControl"
-                ]);
-                const udpRelayMode = firstDefined(proxy, [
-                    "udp-relay-mode",
-                    "udp_relay_mode",
-                    "udpRelayMode"
-                ]);
-
-                if (congestionControl) {
-                    outbound.congestion_control = String(congestionControl);
-                }
-
-                if (udpRelayMode) {
-                    outbound.udp_relay_mode = String(udpRelayMode);
-                }
-
-                forceTls = true;
-                break;
-            }
-
-            case "socks":
-            case "socks5": {
-                outbound = {
-                    type: "socks",
-                    tag: tag,
-                    server: server,
-                    server_port: port
-                };
-
-                const username = firstDefined(proxy, ["username", "user"]);
-                const password = firstDefined(proxy, ["password"]);
-
-                if (username) {
-                    outbound.username = String(username);
-                }
-
-                if (password) {
-                    outbound.password = String(password);
-                }
-
-                break;
-            }
-
-            case "http":
-            case "https": {
-                outbound = {
-                    type: "http",
-                    tag: tag,
-                    server: server,
-                    server_port: port
-                };
-
-                const username = firstDefined(proxy, ["username", "user"]);
-                const password = firstDefined(proxy, ["password"]);
-
-                if (username) {
-                    outbound.username = String(username);
-                }
-
-                if (password) {
-                    outbound.password = String(password);
-                }
-
-                forceTls = type === "https" || asBoolean(proxy.tls);
-                break;
-            }
-
-            default:
-                return {
-                    ok: false,
-                    reason: `暂不支持的节点类型 ${type || "(空)"}`
-                };
-        }
-
-        const tls = buildTls(proxy, forceTls);
-
-        if (tls) {
-            outbound.tls = tls;
-        }
-
-        const transport = buildTransport(proxy);
-
-        if (transport) {
-            outbound.transport = transport;
-        }
-
-        if (!isIpAddress(server)) {
-            outbound.domain_resolver = {
-                server: "dns-bootstrap"
-            };
-        }
-
-        return {
-            ok: true,
-            outbound: outbound
-        };
+        return JSON.parse(JSON.stringify(outbound));
     }
 
     const nodeOutbounds = [];
@@ -839,21 +215,21 @@ function main(input) {
     const skippedNodes = [];
 
     for (const record of nodeRecords) {
-        const converted = convertProxy(record.proxy, record.name);
+        const node = buildNodeOutbound(record.outbound);
 
-        if (!converted.ok) {
+        if (!node) {
             skippedNodes.push({
                 name: record.name,
-                reason: converted.reason
+                reason: "非代理节点类型，已跳过"
             });
             continue;
         }
 
-        nodeOutbounds.push(converted.outbound);
+        nodeOutbounds.push(node);
         allNodeTags.push(record.name);
     }
 
-    const convertedTagSet = new Set(allNodeTags);
+    const nodeTagSet = new Set(allNodeTags);
 
     // =================================================
     // 6. 创建地区代理组
@@ -867,14 +243,14 @@ function main(input) {
             .filter(record =>
                 record.region === region &&
                 !record.isDeepHongKong &&
-                convertedTagSet.has(record.name)
+                nodeTagSet.has(record.name)
             )
             .map(record => record.name);
 
         if (outboundTags.length > 0) {
             const group = {
                 type: "urltest",
-                tag: region.name,
+                tag: uniqueGroupTag(region.name),
                 outbounds: outboundTags,
                 url: testUrl,
                 interval: interval,
@@ -889,14 +265,14 @@ function main(input) {
             const deepHongKongTags = nodeRecords
                 .filter(record =>
                     record.isDeepHongKong &&
-                    convertedTagSet.has(record.name)
+                    nodeTagSet.has(record.name)
                 )
                 .map(record => record.name);
 
             if (deepHongKongTags.length > 0) {
                 const deepHongKongGroup = {
                     type: "urltest",
-                    tag: deepHongKongGroupName,
+                    tag: uniqueGroupTag(deepHongKongGroupName),
                     outbounds: deepHongKongTags,
                     url: testUrl,
                     interval: interval,
@@ -981,7 +357,7 @@ function main(input) {
     const serviceGroupNames = {};
 
     for (const item of serviceGroupConfigs) {
-        const tag = uniqueTag(item.name);
+        const tag = uniqueGroupTag(item.name);
         const defaultTag = item.defaultSelected || proxyGroupName;
 
         serviceGroupNames[item.name] = tag;
@@ -1535,19 +911,25 @@ const source = $content ?? $files?.[0];
 
 if (!source) {
     throw new Error(
-        "[Sing-box Android Non-TUN] 未获取到输入内容，请检查前置「从订阅添加节点」操作"
+        "[Sing-box Android Non-TUN] 未获取到输入内容，请检查前置「从订阅添加节点」是否以 sing-box 格式输出"
     );
 }
 
 let config;
 
 try {
-    config = typeof source === "string"
-        ? ProxyUtils.yaml.safeLoad(source)
-        : source;
+    if (typeof source === "string") {
+        try {
+            config = JSON.parse(source);
+        } catch (jsonError) {
+            config = ProxyUtils.yaml.safeLoad(source);
+        }
+    } else {
+        config = source;
+    }
 } catch (error) {
     throw new Error(
-        `[Sing-box Android Non-TUN] YAML 解析失败：${error.message}`
+        `[Sing-box Android Non-TUN] 输入解析失败：${error.message}`
     );
 }
 
