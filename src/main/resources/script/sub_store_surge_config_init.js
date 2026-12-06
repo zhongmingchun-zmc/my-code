@@ -735,6 +735,8 @@
         // PlayStation base services / NAT connectivity
         "DOMAIN,ena.net.playstation.net,🕹️ PlayStation-基础服务",
         "DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation-基础服务",
+        "DOMAIN-SUFFIX,prod.dl.playstation.net,🕹️ PlayStation-基础服务",
+        "DOMAIN-SUFFIX,update.playstation.net,🕹️ PlayStation-基础服务",
 
         // PlayStation
         "DOMAIN-KEYWORD,playstation,🕹️ PlayStation",
