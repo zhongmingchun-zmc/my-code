@@ -1145,7 +1145,13 @@ function main(input) {
         route: route,
         experimental: {
             clash_api: {
-                external_controller: "127.0.0.1:9090",
+                // 供同设备或局域网浏览器访问；如果客户端不允许监听
+                // 0.0.0.0，可改回 127.0.0.1:9090 仅本机访问。
+                external_controller: "0.0.0.0:9090",
+                external_ui: "ui",
+                external_ui_download_url: "https://github.com/Zephyruso/zashboard/releases/latest/download/dist-cdn-fonts.zip",
+                external_ui_download_detour: proxyGroupName,
+                // 按需求留空；仅建议在可信局域网使用。
                 secret: ""
             },
             cache_file: {
