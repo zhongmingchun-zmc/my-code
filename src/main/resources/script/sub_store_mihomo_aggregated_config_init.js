@@ -662,6 +662,9 @@ function main(config) {
 
         "DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation-基础服务",
 
+        "DOMAIN-SUFFIX,prod.dl.playstation.net,🕹️ PlayStation-基础服务",
+        "DOMAIN-SUFFIX,update.playstation.net,🕹️ PlayStation-基础服务",
+
         "DOMAIN-KEYWORD,playstation,🕹️ PlayStation",
 
         "GEOSITE,speedtest,⏱️ SpeedTest",
