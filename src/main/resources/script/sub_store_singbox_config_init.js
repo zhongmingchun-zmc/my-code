@@ -591,13 +591,6 @@ function main(input) {
             routeRule({
                 domain_regex: ["^stun\\..*\\.playstation\\.net$"]
             }, groups.playstationBase),
-            routeRule({
-                domain_suffix: ["prod.dl.playstation.net"]
-            }, groups.playstationBase),
-            routeRule({
-                domain_suffix: ["update.playstation.net"]
-            }, groups.playstationBase),
-
             routeRule({ domain_keyword: ["playstation"] }, groups.playstation),
 
             ruleSetRule(["geosite-speedtest"], groups.speedtest),

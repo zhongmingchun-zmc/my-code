@@ -426,10 +426,6 @@ function main(config) {
         // PlayStation NAT 类型检测
         "DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation-基础服务",
 
-        // PlayStation 游戏下载 / 系统更新
-        "DOMAIN-SUFFIX,prod.dl.playstation.net,🕹️ PlayStation-基础服务",
-        "DOMAIN-SUFFIX,update.playstation.net,🕹️ PlayStation-基础服务",
-
         // PlayStation
         "DOMAIN-KEYWORD,playstation,🕹️ PlayStation",
 
