@@ -917,7 +917,7 @@ function main(input) {
     // =================================================
     // 13. DNS 配置
     // init 脚本输入只有 outbounds 节点列表，不包含 DNS 配置；
-    // 默认启用 Fake-IP；WhatsApp/Meta 相关域名通过下方 DNS 规则改用真实 IP。
+    // 固定启用 Fake-IP，与 Mihomo 初始化脚本保持一致。
     // =================================================
     const usesFakeIp = true;
     const dnsServerTags = {
@@ -1050,20 +1050,6 @@ function main(input) {
     ];
 
     if (usesFakeIp) {
-        // Whatsapp 通话依赖 STUN/TURN 等 UDP 媒体路径，避免 Fake-IP
-        // 影响其对端发现和 NAT 穿透；这些域名必须在 Fake-IP 兜底规则前
-        // 路由到真实 DNS。
-        dnsRules.push({
-            domain_suffix: [
-                "whatsapp.net",
-                "whatsapp.com",
-                "fbcdn.net",
-                "facebook.com",
-                "fb.com"
-            ],
-            action: "route",
-            server: dnsServerTags.foreign
-        });
         dnsRules.push({
             query_type: ["A", "AAAA"],
             action: "route",
