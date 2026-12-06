@@ -841,6 +841,12 @@ function main(input) {
             routeRule({
                 domain_suffix: ["stun.playstation.net"]
             }, groups.playstationBase),
+            routeRule({
+                domain_suffix: ["prod.dl.playstation.net"]
+            }, groups.playstationBase),
+            routeRule({
+                domain_suffix: ["update.playstation.net"]
+            }, groups.playstationBase),
 
             routeRule({ domain_keyword: ["playstation"] }, groups.playstation),
 
@@ -926,8 +932,6 @@ function main(input) {
         local: "dns-local",
         bootstrap: "dns-bootstrap",
         cn: "dns-cn",
-        playstation: "dns-playstation",
-        microsoft: "dns-microsoft",
         // 与 Momo 的 fake_ip_dns_server_tag 默认值保持一致。
         fakeip: "fake-ip-dns-server"
     };
@@ -946,17 +950,17 @@ function main(input) {
         {
             domain: ["ena.net.playstation.net"],
             action: "route",
-            server: dnsServerTags.playstation
+            server: dnsServerTags.cn
         },
         {
             domain_suffix: ["stun.playstation.net"],
             action: "route",
-            server: dnsServerTags.playstation
+            server: dnsServerTags.cn
         },
         {
             domain_suffix: ["msftncsi.com", "msftconnecttest.com"],
             action: "route",
-            server: dnsServerTags.microsoft
+            server: dnsServerTags.cn
         },
         {
             rule_set: ["geosite-cn", "geosite-private"],
@@ -987,26 +991,6 @@ function main(input) {
             server: "dns.alidns.com",
             path: "/dns-query",
             detour: groups.cn,
-            domain_resolver: {
-                server: dnsServerTags.bootstrap
-            }
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.playstation,
-            server: "dns.google",
-            path: "/dns-query",
-            detour: groups.playstationBase,
-            domain_resolver: {
-                server: dnsServerTags.bootstrap
-            }
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.microsoft,
-            server: "dns.google",
-            path: "/dns-query",
-            detour: groups.microsoft,
             domain_resolver: {
                 server: dnsServerTags.bootstrap
             }
