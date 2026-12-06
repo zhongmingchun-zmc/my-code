@@ -842,6 +842,9 @@ function main(input) {
                 domain_suffix: ["stun.playstation.net"]
             }, groups.playstationBase),
             routeRule({
+                domain_regex: ["^stun\\..*\\.playstation\\.net$"]
+            }, groups.playstationBase),
+            routeRule({
                 domain_suffix: ["prod.dl.playstation.net"]
             }, groups.playstationBase),
             routeRule({
@@ -954,6 +957,11 @@ function main(input) {
         },
         {
             domain_suffix: ["stun.playstation.net"],
+            action: "route",
+            server: dnsServerTags.cn
+        },
+        {
+            domain_regex: ["^stun\\..*\\.playstation\\.net$"],
             action: "route",
             server: dnsServerTags.cn
         },
