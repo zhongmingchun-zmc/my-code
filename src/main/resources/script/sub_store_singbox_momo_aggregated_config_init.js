@@ -1103,7 +1103,8 @@ function main(input) {
             interface_name: "momo0",
             address: ["172.19.0.1/30"],
             auto_route: false,
-            strict_route: false
+            strict_route: false,
+            stack: "system"
         }
     ];
 
