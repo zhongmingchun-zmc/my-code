@@ -921,13 +921,15 @@ function main(input) {
 
     // =================================================
     // 13. DNS 配置
-    // 国内域名使用 dns-cn；A/AAAA 使用 Fake-IP；其余查询由 dns-cn 兜底。
+    // 国内域名使用 dns-cn；A/AAAA 使用 Fake-IP；
+    // HTTPS 及未命中查询使用 dns-google，跟随 DNS 与 IP 检测组。
     // 本地/私有域名继续使用本地 DNS，避免局域网解析被 Fake-IP 劫持。
     // =================================================
     const dnsServerTags = {
         local: "dns-local",
         bootstrap: "dns-bootstrap",
         cn: "dns-cn",
+        google: "dns-google",
         // 与 Momo 的 fake_ip_dns_server_tag 默认值保持一致。
         fakeip: "fake-ip-dns-server"
     };
@@ -969,13 +971,18 @@ function main(input) {
             server: dnsServerTags.cn
         },
         {
+            query_type: ["HTTPS"],
+            action: "route",
+            server: dnsServerTags.google
+        },
+        {
             query_type: ["A", "AAAA"],
             action: "route",
             server: dnsServerTags.fakeip
         }
     ];
 
-    const dnsFinalServerTag = dnsServerTags.cn;
+    const dnsFinalServerTag = dnsServerTags.google;
     const dnsServers = [
         {
             type: "local",
@@ -992,6 +999,16 @@ function main(input) {
             server: "dns.alidns.com",
             path: "/dns-query",
             detour: groups.cn,
+            domain_resolver: {
+                server: dnsServerTags.bootstrap
+            }
+        },
+        {
+            type: "https",
+            tag: dnsServerTags.google,
+            server: "dns.google",
+            path: "/dns-query",
+            detour: groups.dnsIpCheck,
             domain_resolver: {
                 server: dnsServerTags.bootstrap
             }
