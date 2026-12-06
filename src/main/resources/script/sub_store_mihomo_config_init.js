@@ -9,7 +9,7 @@
  * 2. 自动识别地区节点并创建地区策略组
  * 3. 创建 Proxy 主策略组
  * 4. 创建手动选择策略组
- * 5. 创建 25 个服务分流策略组
+ * 5. 创建 26 个服务分流策略组
  * 6. 生成完整分流规则
  * 7. 配置 DNS、DoH、Fake-IP
  * 8. 统一 Mihomo 根级配置和 YAML 输出顺序
@@ -121,6 +121,7 @@ function main(config) {
         { name: "🕹️ PlayStation-基础服务", defaultSelected: directGroupName },
         { name: "🕹️ PlayStation", defaultSelected: proxyGroupName },
         { name: "⏱️ SpeedTest", defaultSelected: directGroupName },
+        { name: "🛰️ DNS与IP检测" },
         { name: "☁️ CDN", defaultSelected: proxyGroupName },
         { name: "🌐 国外", defaultSelected: proxyGroupName },
         { name: "🇨🇳 国内", defaultSelected: directGroupName },
@@ -433,19 +434,19 @@ function main(config) {
         "DOMAIN-KEYWORD,speedtest,⏱️ SpeedTest",
 
         // DNS 泄露检测网站
-        "DOMAIN-SUFFIX,browserleaks.com,🌐 国外",
-        "DOMAIN-SUFFIX,browserleaks.org,🌐 国外",
-        "DOMAIN-KEYWORD,browserleaks,🌐 国外",
-        "DOMAIN-SUFFIX,dnsleaktest.com,🌐 国外",
-        "DOMAIN-SUFFIX,dnsleak.com,🌐 国外",
-        "DOMAIN-SUFFIX,ipleak.net,🌐 国外",
-        "DOMAIN-SUFFIX,whoer.net,🌐 国外",
-        "DOMAIN-SUFFIX,dnscheck.tools,🌐 国外",
+        "DOMAIN-SUFFIX,browserleaks.com,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,browserleaks.org,🛰️ DNS与IP检测",
+        "DOMAIN-KEYWORD,browserleaks,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,dnsleaktest.com,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,dnsleak.com,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ipleak.net,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,whoer.net,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,dnscheck.tools,🛰️ DNS与IP检测",
 
         // 国际 IP 检测网站
-        "DOMAIN-SUFFIX,ip.sb,🌐 国外",
-        "DOMAIN-SUFFIX,ipwho.is,🌐 国外",
-        "DOMAIN-SUFFIX,ipapi.is,🌐 国外",
+        "DOMAIN-SUFFIX,ip.sb,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ipwho.is,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ipapi.is,🛰️ DNS与IP检测",
 
         // 国外 CDN
         "DOMAIN-SUFFIX,akamai.net,☁️ CDN",

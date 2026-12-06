@@ -405,6 +405,7 @@ function main(input) {
         { name: "🕹️ PlayStation-基础服务", defaultSelected: directGroupName },
         { name: "🕹️ PlayStation", defaultSelected: proxyGroupName },
         { name: "⏱️ SpeedTest", defaultSelected: directGroupName },
+        { name: "🛰️ DNS与IP检测" },
         { name: "☁️ CDN", defaultSelected: proxyGroupName },
         { name: "🌐 国外", defaultSelected: proxyGroupName },
         { name: "🇨🇳 国内", defaultSelected: directGroupName },
@@ -708,6 +709,7 @@ function main(input) {
         playstationBase: serviceGroupNames["🕹️ PlayStation-基础服务"],
         playstation: serviceGroupNames["🕹️ PlayStation"],
         speedtest: serviceGroupNames["⏱️ SpeedTest"],
+        dnsIpCheck: serviceGroupNames["🛰️ DNS与IP检测"],
         cdn: serviceGroupNames["☁️ CDN"],
         foreign: serviceGroupNames["🌐 国外"],
         cn: serviceGroupNames["🇨🇳 国内"],
@@ -850,12 +852,12 @@ function main(input) {
                     "whoer.net",
                     "dnscheck.tools"
                 ]
-            }, groups.foreign),
-            routeRule({ domain_keyword: ["browserleaks"] }, groups.foreign),
+            }, groups.dnsIpCheck),
+            routeRule({ domain_keyword: ["browserleaks"] }, groups.dnsIpCheck),
 
             routeRule({
                 domain_suffix: ["ip.sb", "ipwho.is", "ipapi.is"]
-            }, groups.foreign),
+            }, groups.dnsIpCheck),
 
             routeRule({
                 domain_suffix: [
@@ -912,74 +914,129 @@ function main(input) {
 
     // =================================================
     // 13. DNS 配置
-    // init 脚本输入只有 outbounds 节点列表，不包含 DNS 配置；
-    // 固定启用 Fake-IP，与 Mihomo 初始化脚本保持一致。
+    // DNS 查询与 route.rules 的域名分流保持同一策略组：
+    // 每条域名类 route rule 都会生成同条件的 DNS rule，
+    // 并指向 detour 为该 route rule 策略组的 DNS server。
     // =================================================
     const usesFakeIp = true;
     const dnsServerTags = {
         local: "dns-local",
         bootstrap: "dns-bootstrap",
-        foreign: "dns-foreign",
-        foreignBackup: "dns-foreign-backup",
-        cn: "dns-cn",
-        cnBackup: "dns-cn-backup",
         fakeip: "dns-fakeip"
     };
-    const dnsServers = [
-        {
-            type: "local",
-            tag: dnsServerTags.local
-        },
-        {
-            type: "udp",
-            tag: dnsServerTags.bootstrap,
-            server: "223.5.5.5"
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.foreign,
-            server: "dns.google",
-            path: "/dns-query",
-            detour: proxyGroupName,
-            domain_resolver: {
-                server: dnsServerTags.bootstrap
-            }
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.foreignBackup,
-            server: "cloudflare-dns.com",
-            path: "/dns-query",
-            detour: proxyGroupName,
-            domain_resolver: {
-                server: dnsServerTags.bootstrap
-            }
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.cn,
-            server: "dns.alidns.com",
-            path: "/dns-query",
-            domain_resolver: {
-                server: dnsServerTags.bootstrap
-            }
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.cnBackup,
-            server: "doh.pub",
-            path: "/dns-query",
-            domain_resolver: {
-                server: dnsServerTags.bootstrap
+
+    const directDefaultOutbounds = new Set([
+        directGroupName,
+        ...serviceGroupConfigs
+            .filter(item => item.defaultSelected === directGroupName)
+            .map(item => serviceGroupNames[item.name])
+    ]);
+
+    const dnsRouteServers = [];
+    const dnsRouteServerByOutbound = new Map();
+    let dnsRouteServerIndex = 0;
+
+    function isDomainRuleSetTag(tag) {
+        return typeof tag === "string" && tag.startsWith("geosite-");
+    }
+
+    function dnsMatcherFromRouteRule(rule) {
+        if (!rule || rule.action !== "route" || !rule.outbound) {
+            return null;
+        }
+
+        const matcher = {};
+
+        if (Array.isArray(rule.domain) && rule.domain.length > 0) {
+            matcher.domain = [...rule.domain];
+        }
+
+        if (Array.isArray(rule.domain_suffix) && rule.domain_suffix.length > 0) {
+            matcher.domain_suffix = [...rule.domain_suffix];
+        }
+
+        if (Array.isArray(rule.domain_keyword) && rule.domain_keyword.length > 0) {
+            matcher.domain_keyword = [...rule.domain_keyword];
+        }
+
+        if (Array.isArray(rule.rule_set)) {
+            const domainRuleSets = rule.rule_set.filter(isDomainRuleSetTag);
+            if (domainRuleSets.length > 0) {
+                matcher.rule_set = domainRuleSets;
             }
         }
-    ];
 
-    if (usesFakeIp) {
-        dnsServers.push({
-            type: "fakeip",
-            tag: dnsServerTags.fakeip,
-            inet4_range: "198.18.0.0/15"
+        if (
+            !matcher.domain &&
+            !matcher.domain_suffix &&
+            !matcher.domain_keyword &&
+            !matcher.rule_set
+        ) {
+            return null;
+        }
+
+        // 私有域名继续使用本地 DNS，不映射到直连组。
+        if (
+            Array.isArray(matcher.rule_set) &&
+            matcher.rule_set.length === 1 &&
+            matcher.rule_set[0] === "geosite-private"
+        ) {
+            return null;
+        }
+
+        return matcher;
+    }
+
+    function dnsServerTagForOutbound(outbound) {
+        if (dnsRouteServerByOutbound.has(outbound)) {
+            return dnsRouteServerByOutbound.get(outbound);
+        }
+
+        let tag;
+
+        if (outbound === directGroupName) {
+            tag = "dns-direct";
+        } else if (outbound === groups.cn) {
+            tag = "dns-cn";
+        } else if (outbound === groups.foreign) {
+            tag = "dns-foreign";
+        } else if (outbound === groups.leak) {
+            tag = "dns-leak";
+        } else {
+            dnsRouteServerIndex += 1;
+            tag = `dns-group-${dnsRouteServerIndex}`;
+        }
+
+        const useDirectResolver = directDefaultOutbounds.has(outbound);
+
+        dnsRouteServerByOutbound.set(outbound, tag);
+        dnsRouteServers.push({
+            type: "https",
+            tag: tag,
+            server: useDirectResolver ? "dns.alidns.com" : "dns.google",
+            path: "/dns-query",
+            detour: outbound,
+            domain_resolver: {
+                server: dnsServerTags.bootstrap
+            }
+        });
+
+        return tag;
+    }
+
+    const dnsMirrorRules = [];
+
+    for (const routeRule of route.rules) {
+        const matcher = dnsMatcherFromRouteRule(routeRule);
+
+        if (!matcher) {
+            continue;
+        }
+
+        dnsMirrorRules.push({
+            ...matcher,
+            action: "route",
+            server: dnsServerTagForOutbound(routeRule.outbound)
         });
     }
 
@@ -1007,40 +1064,14 @@ function main(input) {
         {
             clash_mode: "Direct",
             action: "route",
-            server: dnsServerTags.bootstrap
+            server: dnsServerTagForOutbound(directGroupName)
         },
         {
             clash_mode: "Global",
             action: "route",
-            server: dnsServerTags.foreign
+            server: dnsServerTagForOutbound(groups.leak)
         },
-        {
-            rule_set: ["geosite-cn"],
-            action: "route",
-            server: dnsServerTags.cn
-        },
-        {
-            rule_set: ["geosite-playstation"],
-            action: "route",
-            server: dnsServerTags.foreign
-        },
-        {
-            domain_suffix: [
-                "stun.playstation.net",
-                "turn.playstation.net",
-                "sonyentertainmentnetwork.com"
-            ],
-            action: "route",
-            server: dnsServerTags.foreign
-        },
-        {
-            domain_suffix: [
-                "msftncsi.com",
-                "msftconnecttest.com"
-            ],
-            action: "route",
-            server: dnsServerTags.foreign
-        }
+        ...dnsMirrorRules
     ];
 
     if (usesFakeIp) {
@@ -1048,6 +1079,28 @@ function main(input) {
             query_type: ["A", "AAAA"],
             action: "route",
             server: dnsServerTags.fakeip
+        });
+    }
+
+    const dnsFinalServerTag = dnsServerTagForOutbound(groups.leak);
+    const dnsServers = [
+        {
+            type: "local",
+            tag: dnsServerTags.local
+        },
+        {
+            type: "udp",
+            tag: dnsServerTags.bootstrap,
+            server: "223.5.5.5"
+        },
+        ...dnsRouteServers
+    ];
+
+    if (usesFakeIp) {
+        dnsServers.push({
+            type: "fakeip",
+            tag: dnsServerTags.fakeip,
+            inet4_range: "198.18.0.0/15"
         });
     }
 
@@ -1123,7 +1176,7 @@ function main(input) {
         dns: {
             servers: dnsServers,
             rules: dnsRules,
-            final: dnsServerTags.foreign
+            final: dnsFinalServerTag
         },
         http_clients: [
             {

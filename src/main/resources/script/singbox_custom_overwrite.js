@@ -231,6 +231,7 @@ function main(config) {
         {name: "🕹️ PlayStation-基础服务", defaultSelected: directGroupName},
         {name: "🕹️ PlayStation", defaultSelected: proxyGroupName},
         {name: "⏱️ SpeedTest", defaultSelected: directGroupName},
+        {name: "🛰️ DNS与IP检测"},
         {name: "☁️ CDN", defaultSelected: proxyGroupName},
         {name: "🌐 国外", defaultSelected: proxyGroupName},
         {name: "🇨🇳 国内", defaultSelected: directGroupName},
@@ -351,6 +352,7 @@ function main(config) {
         playstationBase: serviceGroupNames["🕹️ PlayStation-基础服务"],
         playstation: serviceGroupNames["🕹️ PlayStation"],
         speedtest: serviceGroupNames["⏱️ SpeedTest"],
+        dnsIpCheck: serviceGroupNames["🛰️ DNS与IP检测"],
         cdn: serviceGroupNames["☁️ CDN"],
         foreign: serviceGroupNames["🌐 国外"],
         cn: serviceGroupNames["🇨🇳 国内"],
@@ -514,13 +516,13 @@ function main(config) {
                 "whoer.net",
                 "dnscheck.tools"
             ]
-        }, groups.foreign),
-        routeRule({domain_keyword: ["browserleaks"]}, groups.foreign),
+        }, groups.dnsIpCheck),
+        routeRule({domain_keyword: ["browserleaks"]}, groups.dnsIpCheck),
 
         // 国际 IP 检测网站
         routeRule({
             domain_suffix: ["ip.sb", "ipwho.is", "ipapi.is"]
-        }, groups.foreign),
+        }, groups.dnsIpCheck),
 
         // 国外 CDN
         routeRule({
@@ -626,67 +628,122 @@ function main(config) {
     const dnsServerTags = {
         local: "dns-local",
         bootstrap: "dns-bootstrap",
-        foreign: "dns-foreign",
-        foreignBackup: "dns-foreign-backup",
-        cn: "dns-cn",
-        cnBackup: "dns-cn-backup",
         fakeip: "dns-fakeip"
     };
 
-    const dnsServers = [
-        {
-            type: "local",
-            tag: dnsServerTags.local
-        },
-        {
-            type: "udp",
-            tag: dnsServerTags.bootstrap,
-            server: "223.5.5.5"
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.foreign,
-            server: "dns.google",
-            path: "/dns-query",
-            detour: proxyGroupName,
-            domain_resolver: {server: dnsServerTags.bootstrap}
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.foreignBackup,
-            server: "cloudflare-dns.com",
-            path: "/dns-query",
-            detour: proxyGroupName,
-            domain_resolver: {server: dnsServerTags.bootstrap}
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.cn,
-            server: "dns.alidns.com",
-            path: "/dns-query",
-            domain_resolver: {server: dnsServerTags.bootstrap}
-        },
-        {
-            type: "https",
-            tag: dnsServerTags.cnBackup,
-            server: "doh.pub",
-            path: "/dns-query",
-            domain_resolver: {server: dnsServerTags.bootstrap}
-        },
-    ];
+    const directDefaultOutbounds = new Set([
+        directGroupName,
+        ...serviceGroupConfigs
+            .filter(item => item.defaultSelected === directGroupName)
+            .map(item => serviceGroupNames[item.name])
+    ]);
 
-    // 仅当原始配置本身就是 fake-ip 模式时才启用 fakeip 服务器
-    if (usesFakeIp) {
-        dnsServers.push({
-            type: "fakeip",
-            tag: dnsServerTags.fakeip,
-            inet4_range: "198.18.0.0/15"
+    const dnsRouteServers = [];
+    const dnsRouteServerByOutbound = new Map();
+    let dnsRouteServerIndex = 0;
+
+    function isDomainRuleSetTag(tag) {
+        return typeof tag === "string" && tag.startsWith("geosite-");
+    }
+
+    function dnsMatcherFromRouteRule(rule) {
+        if (!rule || rule.action !== "route" || !rule.outbound) {
+            return null;
+        }
+
+        const matcher = {};
+
+        if (Array.isArray(rule.domain) && rule.domain.length > 0) {
+            matcher.domain = [...rule.domain];
+        }
+
+        if (Array.isArray(rule.domain_suffix) && rule.domain_suffix.length > 0) {
+            matcher.domain_suffix = [...rule.domain_suffix];
+        }
+
+        if (Array.isArray(rule.domain_keyword) && rule.domain_keyword.length > 0) {
+            matcher.domain_keyword = [...rule.domain_keyword];
+        }
+
+        if (Array.isArray(rule.rule_set)) {
+            const domainRuleSets = rule.rule_set.filter(isDomainRuleSetTag);
+            if (domainRuleSets.length > 0) {
+                matcher.rule_set = domainRuleSets;
+            }
+        }
+
+        if (
+            !matcher.domain &&
+            !matcher.domain_suffix &&
+            !matcher.domain_keyword &&
+            !matcher.rule_set
+        ) {
+            return null;
+        }
+
+        // 私有域名继续使用本地 DNS，不映射到直连组。
+        if (
+            Array.isArray(matcher.rule_set) &&
+            matcher.rule_set.length === 1 &&
+            matcher.rule_set[0] === "geosite-private"
+        ) {
+            return null;
+        }
+
+        return matcher;
+    }
+
+    function dnsServerTagForOutbound(outbound) {
+        if (dnsRouteServerByOutbound.has(outbound)) {
+            return dnsRouteServerByOutbound.get(outbound);
+        }
+
+        let tag;
+
+        if (outbound === directGroupName) {
+            tag = "dns-direct";
+        } else if (outbound === groups.cn) {
+            tag = "dns-cn";
+        } else if (outbound === groups.foreign) {
+            tag = "dns-foreign";
+        } else if (outbound === groups.leak) {
+            tag = "dns-leak";
+        } else {
+            dnsRouteServerIndex += 1;
+            tag = `dns-group-${dnsRouteServerIndex}`;
+        }
+
+        const useDirectResolver = directDefaultOutbounds.has(outbound);
+
+        dnsRouteServerByOutbound.set(outbound, tag);
+        dnsRouteServers.push({
+            type: "https",
+            tag: tag,
+            server: useDirectResolver ? "dns.alidns.com" : "dns.google",
+            path: "/dns-query",
+            detour: outbound,
+            domain_resolver: {server: dnsServerTags.bootstrap}
+        });
+
+        return tag;
+    }
+
+    const dnsMirrorRules = [];
+
+    for (const routeRule of route.rules) {
+        const matcher = dnsMatcherFromRouteRule(routeRule);
+
+        if (!matcher) {
+            continue;
+        }
+
+        dnsMirrorRules.push({
+            ...matcher,
+            action: "route",
+            server: dnsServerTagForOutbound(routeRule.outbound)
         });
     }
 
-    dns.servers = dnsServers;
-
-    // 命中以下规则的域名使用真实 DNS；仅 fake-ip 模式下其余 A/AAAA 查询返回 Fake-IP
     const dnsRules = [
         {
             preferred_by: [dnsServerTags.local],
@@ -708,34 +765,7 @@ function main(config) {
             action: "route",
             server: dnsServerTags.local
         },
-        {
-            rule_set: ["geosite-cn"],
-            action: "route",
-            server: dnsServerTags.cn
-        },
-        {
-            rule_set: ["geosite-playstation"],
-            action: "route",
-            server: dnsServerTags.foreign
-        },
-        {
-            domain_suffix: [
-                "stun.playstation.net",
-                "turn.playstation.net",
-                "sonyentertainmentnetwork.com"
-            ],
-            action: "route",
-            server: dnsServerTags.foreign
-        },
-        {
-            // Windows 网络连通性检测域名：不返回 Fake-IP
-            domain_suffix: [
-                "msftncsi.com",
-                "msftconnecttest.com"
-            ],
-            action: "route",
-            server: dnsServerTags.foreign
-        },
+        ...dnsMirrorRules
     ];
 
     if (usesFakeIp) {
@@ -746,8 +776,32 @@ function main(config) {
         });
     }
 
+    const dnsFinalServerTag = dnsServerTagForOutbound(groups.leak);
+    const dnsServers = [
+        {
+            type: "local",
+            tag: dnsServerTags.local
+        },
+        {
+            type: "udp",
+            tag: dnsServerTags.bootstrap,
+            server: "223.5.5.5"
+        },
+        ...dnsRouteServers
+    ];
+
+    // 仅当原始配置本身就是 fake-ip 模式时才启用 fakeip 服务器
+    if (usesFakeIp) {
+        dnsServers.push({
+            type: "fakeip",
+            tag: dnsServerTags.fakeip,
+            inet4_range: "198.18.0.0/15"
+        });
+    }
+
+    dns.servers = dnsServers;
     dns.rules = dnsRules;
-    dns.final = dnsServerTags.foreign;
+    dns.final = dnsFinalServerTag;
     config.dns = dns;
 
     // =========================

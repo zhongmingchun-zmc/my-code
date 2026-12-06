@@ -9,7 +9,7 @@
  * Functions aligned with sub_store_mihomo_config_init.js:
  * - normalize / deduplicate proxy names
  * - build main and manual policy groups
- * - build 25 service policy groups
+ * - build 26 service policy groups
  * - build region + multiplier url-test groups
  * - convert Mihomo GEOSITE/GEOIP routes to Surge RULE-SETs
  * - output Surge [General], [Proxy], [Proxy Group], [Rule]
@@ -101,7 +101,7 @@
         { name: "韩国", keywords: ["韩国", "KR"] }
     ];
 
-    // Keep all 25 service policy groups and their original default policies.
+    // Keep all 26 service policy groups and their original default policies.
     const SERVICE_GROUPS = [
         { name: "🤖 AI" },
         { name: "▶️ YouTube" },
@@ -124,6 +124,7 @@
         { name: "🕹️ PlayStation-基础服务", defaultSelected: GROUP.direct },
         { name: "🕹️ PlayStation", defaultSelected: GROUP.proxy },
         { name: "⏱️ SpeedTest", defaultSelected: GROUP.direct },
+        { name: "🛰️ DNS与IP检测" },
         { name: "☁️ CDN", defaultSelected: GROUP.proxy },
         { name: "🌐 国外", defaultSelected: GROUP.proxy },
         { name: "🇨🇳 国内", defaultSelected: GROUP.direct },
@@ -743,17 +744,17 @@
         "DOMAIN-KEYWORD,speedtest,⏱️ SpeedTest",
 
         // DNS leak / IP check services
-        "DOMAIN-SUFFIX,browserleaks.com,🌐 国外",
-        "DOMAIN-SUFFIX,browserleaks.org,🌐 国外",
-        "DOMAIN-KEYWORD,browserleaks,🌐 国外",
-        "DOMAIN-SUFFIX,dnsleaktest.com,🌐 国外",
-        "DOMAIN-SUFFIX,dnsleak.com,🌐 国外",
-        "DOMAIN-SUFFIX,ipleak.net,🌐 国外",
-        "DOMAIN-SUFFIX,whoer.net,🌐 国外",
-        "DOMAIN-SUFFIX,dnscheck.tools,🌐 国外",
-        "DOMAIN-SUFFIX,ip.sb,🌐 国外",
-        "DOMAIN-SUFFIX,ipwho.is,🌐 国外",
-        "DOMAIN-SUFFIX,ipapi.is,🌐 国外",
+        "DOMAIN-SUFFIX,browserleaks.com,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,browserleaks.org,🛰️ DNS与IP检测",
+        "DOMAIN-KEYWORD,browserleaks,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,dnsleaktest.com,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,dnsleak.com,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ipleak.net,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,whoer.net,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,dnscheck.tools,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ip.sb,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ipwho.is,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ipapi.is,🛰️ DNS与IP检测",
 
         // CDN
         "DOMAIN-SUFFIX,akamai.net,☁️ CDN",
