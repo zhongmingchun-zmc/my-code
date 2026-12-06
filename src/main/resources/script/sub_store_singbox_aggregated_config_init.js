@@ -938,11 +938,6 @@ function main(input) {
             server: dnsServerTags.local
         },
         {
-            domain_suffix: ["lan", "local", "home.arpa"],
-            action: "route",
-            server: dnsServerTags.local
-        },
-        {
             domain: ["ena.net.playstation.net"],
             action: "route",
             server: dnsServerTags.playstation
