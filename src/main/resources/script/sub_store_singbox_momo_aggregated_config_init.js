@@ -736,7 +736,7 @@ function main(input) {
             { protocol: "dns", action: "hijack-dns" },
 
             routeRule({ clash_mode: "Direct" }, directGroupName),
-            routeRule({ clash_mode: "Global" }, proxyGroupName),
+            routeRule({ clash_mode: "Global" }, groups.leak),
 
             routeRule({ ip_is_private: true }, directGroupName),
             ruleSetRule(["geosite-private"], directGroupName),
