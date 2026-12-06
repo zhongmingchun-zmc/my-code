@@ -20,7 +20,7 @@
  * - tproxy-in：tproxy，供 Momo TPROXY 模式
  * - tun-in：tun，固定 interface_name，供 Momo TUN 模式
  *
- * Fake-IP 已禁用，所有域名使用真实 IP 解析。
+ * 国内域名使用真实 DNS；其余域名使用 Fake-IP。
  *
  * 节点为 sing-box 原生格式，直接透传；仅移除 1.14.7 不支持的
  * tls.certificate_sha256。节点标签和其他节点字段不做改动。
@@ -919,130 +919,16 @@ function main(input) {
 
     // =================================================
     // 13. DNS 配置
-    // 全局使用真实 IP 解析，不使用 Fake-IP。
-    // DNS 查询与 route.rules 的域名分流保持同一策略组：
-    // 每条域名类 route rule 都会生成同条件的 DNS rule，
-    // 并指向 detour 为该 route rule 策略组的 DNS server。
+    // 仅国内域名使用真实 DNS，其余域名使用 Fake-IP。
+    // 本地/私有域名继续使用本地 DNS，避免局域网解析被 Fake-IP 劫持。
     // =================================================
     const dnsServerTags = {
         local: "dns-local",
-        bootstrap: "dns-bootstrap"
+        bootstrap: "dns-bootstrap",
+        cn: "dns-cn",
+        // 与 Momo 的 fake_ip_dns_server_tag 默认值保持一致。
+        fakeip: "fake-ip-dns-server"
     };
-
-    const directDefaultOutbounds = new Set([
-        directGroupName,
-        ...serviceGroupConfigs
-            .filter(item => item.defaultSelected === directGroupName)
-            .map(item => serviceGroupNames[item.name])
-    ]);
-
-    const dnsRouteServers = [];
-    const dnsRouteServerByOutbound = new Map();
-    let dnsRouteServerIndex = 0;
-
-    function isDomainRuleSetTag(tag) {
-        return typeof tag === "string" && tag.startsWith("geosite-");
-    }
-
-    function dnsMatcherFromRouteRule(rule) {
-        if (!rule || rule.action !== "route" || !rule.outbound) {
-            return null;
-        }
-
-        const matcher = {};
-
-        if (Array.isArray(rule.domain) && rule.domain.length > 0) {
-            matcher.domain = [...rule.domain];
-        }
-
-        if (Array.isArray(rule.domain_suffix) && rule.domain_suffix.length > 0) {
-            matcher.domain_suffix = [...rule.domain_suffix];
-        }
-
-        if (Array.isArray(rule.domain_keyword) && rule.domain_keyword.length > 0) {
-            matcher.domain_keyword = [...rule.domain_keyword];
-        }
-
-        if (Array.isArray(rule.rule_set)) {
-            const domainRuleSets = rule.rule_set.filter(isDomainRuleSetTag);
-            if (domainRuleSets.length > 0) {
-                matcher.rule_set = domainRuleSets;
-            }
-        }
-
-        if (
-            !matcher.domain &&
-            !matcher.domain_suffix &&
-            !matcher.domain_keyword &&
-            !matcher.rule_set
-        ) {
-            return null;
-        }
-
-        // 私有域名继续使用本地 DNS，不映射到直连组。
-        if (
-            Array.isArray(matcher.rule_set) &&
-            matcher.rule_set.length === 1 &&
-            matcher.rule_set[0] === "geosite-private"
-        ) {
-            return null;
-        }
-
-        return matcher;
-    }
-
-    function dnsServerTagForOutbound(outbound) {
-        if (dnsRouteServerByOutbound.has(outbound)) {
-            return dnsRouteServerByOutbound.get(outbound);
-        }
-
-        let tag;
-
-        if (outbound === directGroupName) {
-            tag = "dns-direct";
-        } else if (outbound === groups.cn) {
-            tag = "dns-cn";
-        } else if (outbound === groups.foreign) {
-            tag = "dns-foreign";
-        } else if (outbound === groups.leak) {
-            tag = "dns-leak";
-        } else {
-            dnsRouteServerIndex += 1;
-            tag = `dns-group-${dnsRouteServerIndex}`;
-        }
-
-        const useDirectResolver = directDefaultOutbounds.has(outbound);
-
-        dnsRouteServerByOutbound.set(outbound, tag);
-        dnsRouteServers.push({
-            type: "https",
-            tag: tag,
-            server: useDirectResolver ? "dns.alidns.com" : "dns.google",
-            path: "/dns-query",
-            detour: outbound,
-            domain_resolver: {
-                server: dnsServerTags.bootstrap
-            }
-        });
-
-        return tag;
-    }
-
-    const dnsMirrorRules = [];
-
-    for (const routeRule of route.rules) {
-        const matcher = dnsMatcherFromRouteRule(routeRule);
-
-        if (!matcher) {
-            continue;
-        }
-
-        dnsMirrorRules.push({
-            ...matcher,
-            action: "route",
-            server: dnsServerTagForOutbound(routeRule.outbound)
-        });
-    }
 
     const dnsRules = [
         {
@@ -1066,19 +952,18 @@ function main(input) {
             server: dnsServerTags.local
         },
         {
-            clash_mode: "Direct",
+            rule_set: ["geosite-cn"],
             action: "route",
-            server: dnsServerTagForOutbound(directGroupName)
+            server: dnsServerTags.cn
         },
         {
-            clash_mode: "Global",
+            query_type: ["A", "AAAA"],
             action: "route",
-            server: dnsServerTagForOutbound(groups.leak)
-        },
-        ...dnsMirrorRules
+            server: dnsServerTags.fakeip
+        }
     ];
 
-    const dnsFinalServerTag = dnsServerTagForOutbound(groups.leak);
+    const dnsFinalServerTag = dnsServerTags.cn;
     const dnsServers = [
         {
             type: "local",
@@ -1089,7 +974,21 @@ function main(input) {
             tag: dnsServerTags.bootstrap,
             server: "223.5.5.5"
         },
-        ...dnsRouteServers
+        {
+            type: "https",
+            tag: dnsServerTags.cn,
+            server: "dns.alidns.com",
+            path: "/dns-query",
+            detour: groups.cn,
+            domain_resolver: {
+                server: dnsServerTags.bootstrap
+            }
+        },
+        {
+            type: "fakeip",
+            tag: dnsServerTags.fakeip,
+            inet4_range: "198.18.0.0/15"
+        }
     ];
 
     // =================================================
