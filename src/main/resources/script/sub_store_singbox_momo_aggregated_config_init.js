@@ -19,13 +19,14 @@
  * - redirect-in：redirect，供 Momo TCP redirect 模式
  * - tproxy-in：tproxy，供 Momo TPROXY 模式
  * - tun-in：tun，固定 interface_name，供 Momo TUN 模式
- * - fake-ip-dns-server：与 Momo Fake-IP Ping 劫持的默认 tag 对齐
+ *
+ * Fake-IP 已禁用，所有域名使用真实 IP 解析。
  *
  * 节点为 sing-box 原生格式，直接透传；仅移除 1.14.7 不支持的
  * tls.certificate_sha256。节点标签和其他节点字段不做改动。
  *
- * 注意：如果 Momo 的 UCI 中修改了 core.*_inbound_tag 或
- * core.fake_ip_dns_server_tag，需要同步修改本脚本中的对应 tag。
+ * 注意：如果 Momo 的 UCI 中修改了 core.*_inbound_tag，
+ * 需要同步修改本脚本中的对应入站 tag。
  */
 function main(input) {
     const sourceOutbounds = Array.isArray(input)
@@ -918,17 +919,14 @@ function main(input) {
 
     // =================================================
     // 13. DNS 配置
+    // 全局使用真实 IP 解析，不使用 Fake-IP。
     // DNS 查询与 route.rules 的域名分流保持同一策略组：
     // 每条域名类 route rule 都会生成同条件的 DNS rule，
     // 并指向 detour 为该 route rule 策略组的 DNS server。
     // =================================================
-    const usesFakeIp = true;
     const dnsServerTags = {
         local: "dns-local",
-        bootstrap: "dns-bootstrap",
-        // 与 Momo 的 fake_ip_dns_server_tag 默认值保持一致，
-        // 否则 Momo 的 Fake-IP Ping 劫持无法读取到 Fake-IP 地址段。
-        fakeip: "fake-ip-dns-server"
+        bootstrap: "dns-bootstrap"
     };
 
     const directDefaultOutbounds = new Set([
@@ -1080,14 +1078,6 @@ function main(input) {
         ...dnsMirrorRules
     ];
 
-    if (usesFakeIp) {
-        dnsRules.push({
-            query_type: ["A", "AAAA"],
-            action: "route",
-            server: dnsServerTags.fakeip
-        });
-    }
-
     const dnsFinalServerTag = dnsServerTagForOutbound(groups.leak);
     const dnsServers = [
         {
@@ -1101,14 +1091,6 @@ function main(input) {
         },
         ...dnsRouteServers
     ];
-
-    if (usesFakeIp) {
-        dnsServers.push({
-            type: "fakeip",
-            tag: dnsServerTags.fakeip,
-            inet4_range: "198.18.0.0/15"
-        });
-    }
 
     // =================================================
     // 14. 地区代理组最终关键词复核

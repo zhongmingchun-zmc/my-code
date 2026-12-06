@@ -666,15 +666,14 @@ function main(input) {
 
     // =================================================
     // 11. DNS 配置
+    // 全局使用真实 IP 解析，不使用 Fake-IP。
     // DNS 查询与 route.rules 的域名分流保持同一策略组：
     // 每条域名类 route rule 都会生成同条件的 DNS rule，
     // 并指向 detour 为该 route rule 策略组的 DNS server。
     // =================================================
-    const usesFakeIp = true;
     const dnsServerTags = {
         local: "dns-local",
-        bootstrap: "dns-bootstrap",
-        fakeip: "dns-fakeip"
+        bootstrap: "dns-bootstrap"
     };
 
     const directDefaultOutbounds = new Set([
@@ -826,14 +825,6 @@ function main(input) {
         ...dnsMirrorRules
     ];
 
-    if (usesFakeIp) {
-        dnsRules.push({
-            query_type: ["A", "AAAA"],
-            action: "route",
-            server: dnsServerTags.fakeip
-        });
-    }
-
     const dnsFinalServerTag = dnsServerTagForOutbound(groups.leak);
     const dnsServers = [
         {
@@ -847,14 +838,6 @@ function main(input) {
         },
         ...dnsRouteServers
     ];
-
-    if (usesFakeIp) {
-        dnsServers.push({
-            type: "fakeip",
-            tag: dnsServerTags.fakeip,
-            inet4_range: "198.18.0.0/15"
-        });
-    }
 
     // =================================================
     // 12. 地区代理组最终关键词复核
