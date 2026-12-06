@@ -673,6 +673,8 @@ function main(input) {
         local: "dns-local",
         bootstrap: "dns-bootstrap",
         cn: "dns-cn",
+        playstation: "dns-playstation",
+        microsoft: "dns-microsoft",
         fakeip: "dns-fakeip"
     };
 
@@ -693,12 +695,22 @@ function main(input) {
             server: dnsServerTags.local
         },
         {
-            rule_set: ["geosite-private"],
+            domain: ["ena.net.playstation.net"],
             action: "route",
-            server: dnsServerTags.local
+            server: dnsServerTags.playstation
         },
         {
-            rule_set: ["geosite-cn"],
+            domain_suffix: ["stun.playstation.net"],
+            action: "route",
+            server: dnsServerTags.playstation
+        },
+        {
+            domain_suffix: ["msftncsi.com", "msftconnecttest.com"],
+            action: "route",
+            server: dnsServerTags.microsoft
+        },
+        {
+            rule_set: ["geosite-cn", "geosite-private"],
             action: "route",
             server: dnsServerTags.cn
         },
@@ -726,6 +738,26 @@ function main(input) {
             server: "dns.alidns.com",
             path: "/dns-query",
             detour: groups.cn,
+            domain_resolver: {
+                server: dnsServerTags.bootstrap
+            }
+        },
+        {
+            type: "https",
+            tag: dnsServerTags.playstation,
+            server: "dns.google",
+            path: "/dns-query",
+            detour: groups.playstationBase,
+            domain_resolver: {
+                server: dnsServerTags.bootstrap
+            }
+        },
+        {
+            type: "https",
+            tag: dnsServerTags.microsoft,
+            server: "dns.google",
+            path: "/dns-query",
+            detour: groups.microsoft,
             domain_resolver: {
                 server: dnsServerTags.bootstrap
             }

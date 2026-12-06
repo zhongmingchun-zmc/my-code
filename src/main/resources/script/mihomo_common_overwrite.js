@@ -484,7 +484,7 @@ function main(config) {
         // Fake-IP 黑名单模式
         config.dns["fake-ip-filter-mode"] = "blacklist";
 
-        // fake-ip-filter 增量追加局域网域名，保留已有配置
+        // fake-ip-filter 增量追加，保留原始配置中已有的过滤项
         config.dns["fake-ip-filter"] =
             Array.isArray(config.dns["fake-ip-filter"])
                 ? config.dns["fake-ip-filter"]
@@ -493,14 +493,8 @@ function main(config) {
         const fakeIpFilters = [
             "geosite:cn",
             "geosite:private",
-            "geosite:playstation",
+            "ena.net.playstation.net",
             "+.stun.playstation.net",
-            "+.turn.playstation.net",
-            "+.sonyentertainmentnetwork.com",
-            "+.lan",
-            "+.local",
-            "+.home.arpa",
-            "localhost",
             "*.msftncsi.com",
             "*.msftconnecttest.com"
         ];

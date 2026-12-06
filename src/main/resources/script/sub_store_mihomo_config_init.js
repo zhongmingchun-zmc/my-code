@@ -540,31 +540,14 @@ function main(config) {
     if (dnsMode === "fake-ip") {
         config.dns["fake-ip-filter-mode"] = "blacklist";
 
-        config.dns["fake-ip-filter"] =
-            Array.isArray(config.dns["fake-ip-filter"])
-                ? config.dns["fake-ip-filter"]
-                : [];
-
-        const fakeIpFilters = [
+        config.dns["fake-ip-filter"] = [
             "geosite:cn",
             "geosite:private",
-            "geosite:playstation",
+            "ena.net.playstation.net",
             "+.stun.playstation.net",
-            "+.turn.playstation.net",
-            "+.sonyentertainmentnetwork.com",
-            "+.lan",
-            "+.local",
-            "+.home.arpa",
-            "localhost",
             "*.msftncsi.com",
             "*.msftconnecttest.com"
         ];
-
-        for (const filter of fakeIpFilters) {
-            if (!config.dns["fake-ip-filter"].includes(filter)) {
-                config.dns["fake-ip-filter"].push(filter);
-            }
-        }
     }
 
     // =================================================
