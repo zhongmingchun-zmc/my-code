@@ -44,7 +44,7 @@ function main(config) {
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const directTestUrl = "https://www.baidu.com";
-    const interval = 180;
+    const interval = 300;
 
     // =================================================
     // 2. 代理组名称

@@ -54,7 +54,7 @@
     // ============================================================
     const TEST_URL = "https://www.gstatic.com/generate_204";
     const DIRECT_TEST_URL = "https://www.baidu.com";
-    const TEST_INTERVAL = 180;
+    const TEST_INTERVAL = 300;
     const RULESET_UPDATE_INTERVAL = 86400;
 
     const GROUP = {

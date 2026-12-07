@@ -38,7 +38,7 @@ function main(input) {
 
     const testUrl = "https://www.gstatic.com/generate_204";
     const directTestUrl = "https://www.baidu.com";
-    const interval = "180s";
+    const interval = "300s";
     const ruleSetHttpClientTag = "rule-set-download";
     // sing-box 1.14.7 不认识 1.15.0 新增的 tls.certificate_sha256，
     // 保留会导致整份配置解码失败，因此输出前移除。

@@ -30,7 +30,7 @@ proxy-groups:
     proxies:
       - DIRECT
     url: "https://www.baidu.com"
-    interval: &interval_value 180
+    interval: &interval_value 300
 
   # 手动选择
   - name: "🎛️ 手动选择"
