@@ -23,9 +23,10 @@ const regionConfigs = [
     {name: "美国", flag: "🇺🇸", keywords: ["美国", "美國", "US", "United States", "America"]},
     {name: "加拿大", flag: "🇨🇦", keywords: ["加拿大", "CA", "Canada"]},
     {name: "英国", flag: "🇬🇧", keywords: ["英国", "英國", "UK", "London", "伦敦"]},
-    {name: "德国", flag: "🇩🇪", keywords: ["德国", "德國", "DE", "Germany", "Frankfurt", "法兰克福"]},
-    {name: "澳大利亚", flag: "🇦🇺", keywords: ["澳大利亚", "澳洲", "AU", "Australia", "Sydney", "悉尼"]},
 ];
+
+// 地区排序优先级：地区组顺序与手动选择里的节点顺序都按此排列，未列出的地区排在最后
+const regionPriority = ["香港", "日本", "新加坡", "美国", "台湾"];
 
 const testUrl = "https://www.gstatic.com/generate_204";
 const testInterval = 300;
@@ -127,15 +128,48 @@ function collectNodeNames(proxies) {
 }
 
 /**
+ * 按地区优先级排列的地区配置；未列入 priority 的地区保持原顺序排在最后
+ * @returns {Object[]} 有序地区配置
+ */
+function getOrderedRegions() {
+    const prioritized = regionPriority
+        .map((name) => regionConfigs.find((region) => region.name === name))
+        .filter(Boolean);
+    const remaining = regionConfigs.filter((region) => !regionPriority.includes(region.name));
+
+    return [...prioritized, ...remaining];
+}
+
+/**
+ * 按地区优先级排序节点名：未命中任何地区关键词的节点排最后，同优先级保持原顺序
+ * @param {string[]} nodeNames 节点名列表
+ * @returns {string[]} 排序后的节点名
+ */
+function sortNodeNamesByRegionPriority(nodeNames) {
+    const orderedRegions = getOrderedRegions();
+
+    const rankOf = (name) => {
+        const index = orderedRegions.findIndex((region) => matchAnyKeyword(name, region.keywords));
+        return index < 0 ? orderedRegions.length : index;
+    };
+
+    return nodeNames
+        .map((name, index) => ({name, index, rank: rankOf(name)}))
+        .sort((a, b) => (a.rank - b.rank) || (a.index - b.index))
+        .map((item) => item.name);
+}
+
+/**
  * 按机场 + 地区构建 url-test 分组（只在该组合有节点时创建）
+ * 分组顺序按地区优先级排列，同一地区内按机场声明顺序
  * @param {string[]} nodeNames 全部节点名
  * @returns {Object[]} 地区分组
  */
 function buildRegionGroups(nodeNames) {
     const groups = [];
 
-    for (const airport of airportKeywords) {
-        for (const region of regionConfigs) {
+    for (const region of getOrderedRegions()) {
+        for (const airport of airportKeywords) {
             const matched = nodeNames.filter((name) =>
                 name.includes(airport) && matchAnyKeyword(name, region.keywords));
 
@@ -163,7 +197,7 @@ function buildRegionGroups(nodeNames) {
  * @returns {Object[]} 代理组
  */
 function buildProxyGroups(proxies) {
-    const nodeNames = collectNodeNames(proxies);
+    const nodeNames = sortNodeNamesByRegionPriority(collectNodeNames(proxies));
     const regionGroups = buildRegionGroups(nodeNames);
     const regionNames = regionGroups.map((group) => group.name);
 
