@@ -11,7 +11,6 @@ function operator(input) {
     // 1. 可调参数
     // =================================================
     const templateUrls = [
-        "https://cdn.jsdelivr.net/gh/zhongmingchun-zmc/my-code@main/src/main/resources/template/mihomo_common_config_template.yaml",
         "https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml",
     ];
 
