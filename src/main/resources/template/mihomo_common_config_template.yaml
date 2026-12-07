@@ -22,17 +22,17 @@ dns:
     - https://cloudflare-dns.com/dns-query
   nameserver-policy:
     +.corp.kuaishou.com:
-      - "172.22.235.199"
+      - 172.22.235.199
     +.prt.kuaishou.com:
-        - "172.22.235.199"
+      - 172.22.235.199
     +.staging.kuaishou.com:
-        - "172.22.235.199"
+      - 172.22.235.199
     +.kwaitalk.com:
-      - "172.22.235.199"
+      - 172.22.235.199
     +.gifshow.com:
-      - "172.22.235.199"
+      - 172.22.235.199
     +.qingque.cn:
-      - "172.22.235.199"
+      - 172.22.235.199
     geosite:cn:
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
