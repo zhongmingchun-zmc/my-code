@@ -784,14 +784,20 @@ for (const text of inputs) {
     if (isConfigObject(parsed)) {
         if (!templateText) {
             templateText = text;
-            templateProxies = Array.isArray(parsed.proxies) ? parsed.proxies.filter(isPlainObject) : [];
+            // 模板里的 `proxies:` 可能只是占位（如 `-{}`、`- {}`、空值），只接受带名称的有效节点
+            templateProxies = (Array.isArray(parsed.proxies) ? parsed.proxies : [])
+                .filter(proxy => isPlainObject(proxy) &&
+                    typeof proxy.name === "string" &&
+                    proxy.name.trim());
         }
 
         continue;
     }
 
     if (Array.isArray(parsed.proxies)) {
-        nodeSources.push(parsed.proxies.filter(isPlainObject));
+        nodeSources.push(parsed.proxies.filter(proxy => isPlainObject(proxy) &&
+            typeof proxy.name === "string" &&
+            proxy.name.trim()));
     }
 }
 
@@ -807,9 +813,9 @@ const mergedProxies = [];
 const seenProxyNames = new Set();
 
 for (const proxy of templateProxies.concat(...nodeSources)) {
-    const name = typeof proxy.name === "string" ? proxy.name.trim() : "";
+    const name = proxy.name.trim();
 
-    if (!name || seenProxyNames.has(name)) {
+    if (seenProxyNames.has(name)) {
         continue;
     }
 
@@ -817,15 +823,18 @@ for (const proxy of templateProxies.concat(...nodeSources)) {
     mergedProxies.push(proxy);
 }
 
-// 存在独立节点输入，或模板没有 proxies 段时，把合并后的节点写入模板
-const hasProxiesSection = /^proxies:\s*(?:#.*)?$/m.test(templateText);
+// 模板的 proxies 段可能为占位或缺失：只要没有有效节点就统一改写为合法列表
+const shouldRewriteProxies =
+    nodeSources.length > 0 ||
+    templateProxies.length === 0 ||
+    mergedProxies.length !== templateProxies.length;
+
 let baseText = templateText;
 
-if (nodeSources.length > 0 || (!hasProxiesSection && mergedProxies.length > 0)) {
-    baseText = replaceTopLevelSection(baseText, "proxies", [
-        "proxies:",
-        ...mergedProxies.map(formatProxyLine),
-    ]);
+if (shouldRewriteProxies) {
+    baseText = replaceTopLevelSection(baseText, "proxies", mergedProxies.length > 0
+        ? ["proxies:", ...mergedProxies.map(formatProxyLine)]
+        : ["proxies: []"]);
 }
 
 const result = renderConfig(baseText, mergedProxies);
