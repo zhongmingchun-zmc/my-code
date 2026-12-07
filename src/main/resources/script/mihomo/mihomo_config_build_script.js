@@ -13,7 +13,7 @@
 
 // 填入 GitHub Raw 文件链接，例如：
 // https://raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>/config.yaml
-const TEMPLATE_URL = "";
+const TEMPLATE_URL = "https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml";
 
 // 机场名称关键词。节点名称中命中这些关键词后，才会归入该机场的地区组。
 const AIRPORT_KEYWORDS = [
