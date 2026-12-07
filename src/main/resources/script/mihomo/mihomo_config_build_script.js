@@ -1,6 +1,6 @@
 /**
  * Mihomo 配置生成脚本
- *
+ * Version: 1.0.0
  * Runtime: Sub-Store
  *
  * 输入：节点数组，或 Sub-Store 文件对象
