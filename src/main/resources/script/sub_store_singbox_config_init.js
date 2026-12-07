@@ -877,7 +877,8 @@ function main(input) {
                 secret: ""
             },
             cache_file: {
-                enabled: true
+                enabled: true,
+                store_fakeip: true
             }
         }
     };
