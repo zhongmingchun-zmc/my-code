@@ -1,6 +1,6 @@
 mixed-port: 7890
 allow-lan: false
-bind-address: "*"
+bind-address: *
 mode: rule
 log-level: info
 external-controller: 127.0.0.1:9090
@@ -21,22 +21,34 @@ dns:
     - https://dns.google/dns-query
     - https://cloudflare-dns.com/dns-query
   nameserver-policy:
+    +.corp.kuaishou.com:
+      - "172.22.235.199"
+    +.prt.kuaishou.com:
+        - "172.22.235.199"
+    +.staging.kuaishou.com:
+        - "172.22.235.199"
+    +.kwaitalk.com:
+      - "172.22.235.199"
+    +.gifshow.com:
+      - "172.22.235.199"
+    +.qingque.cn:
+      - "172.22.235.199"
     geosite:cn:
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
   enhanced-mode: fake-ip
   fake-ip-filter-mode: blacklist
   fake-ip-filter:
+    - +.corp.kuaishou.com
+    - +.prt.kuaishou.com
+    - +.staging.kuaishou.com
+    - +.kwaitalk.com
+    - +.gifshow.com
+    - +.qingque.cn
+    - ena.net.playstation.net
+    - +.stun.playstation.net
+    - stun.*.playstation.net,
+    - stun.*.*.playstation.net,
+    - +.msftncsi.com
+    - +.msftconnecttest.com
     - geosite:cn
-
-proxies:
-  - { name: 示例节点, type: vless, server: xxx.xxx.com, port: 443, uuid: 09584b5b-9e6b-46df-ab19-0d1b91b0b3f1, udp: true, tls: true, skip-cert-verify: false, flow: '', client-fingerprint: safari, servername: xxx.xxx.com, network: ws, ws-opts: { path: /xxx/xx/x, headers: { Host: xxx.xxx.com } } }
-
-proxy-groups:
-  - { name: 🚀 Proxy, type: select, proxies: [ 示例节点 ] }
-  - { name: 自动选择, type: url-test, proxies: [ 示例节点 ], url: 'https://www.gstatic.com/generate_204', interval: 86400 }
-  - { name: 故障转移, type: fallback, proxies: [ 示例节点 ], url: 'https://www.gstatic.com/generate_204', interval: 7200 }
-
-rules:
-  - GEOSITE,cn,DIRECT
-  - MATCH,🚀 Proxy
