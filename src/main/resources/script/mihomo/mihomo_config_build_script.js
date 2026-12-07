@@ -6,7 +6,7 @@
  * 前置操作：从订阅添加节点
  * 当前操作：引用本 JavaScript 文件
  */
-async function main(config) {
+function main(config) {
     // =================================================
     // 1. 可调参数
     // =================================================
@@ -346,9 +346,9 @@ async function main(config) {
         return yaml.safeLoad(text);
     }
 
-    async function downloadTemplate(templateUrl) {
+    function downloadTemplateUrl(templateUrl) {
         if (!templateUrl || !String(templateUrl).trim()) {
-            throw new Error("[Mihomo 配置生成] 请先填写文件顶部的 templateUrl");
+            return Promise.reject(new Error("[Mihomo 配置生成] 模板地址不能为空"));
         }
 
         const url = String(templateUrl).trim();
@@ -359,34 +359,37 @@ async function main(config) {
             $substore.http &&
             typeof $substore.http.get === "function"
         ) {
-            const response = await $substore.http.get({
-                url: url,
-                timeout: 15000,
-                headers: {
-                    "User-Agent": "Sub-Store Mihomo Config Generator",
-                },
-            });
-            const statusCode = Number(response && response.statusCode);
+            return $substore.http
+                .get({
+                    url: url,
+                    timeout: 15000,
+                    headers: {
+                        "User-Agent": "Sub-Store Mihomo Config Generator",
+                    },
+                })
+                .then((response) => {
+                    const statusCode = Number(response && response.statusCode);
 
-            if (Number.isFinite(statusCode) && (statusCode < 200 || statusCode >= 300)) {
-                throw new Error(`[Mihomo 配置生成] 模板下载失败，HTTP ${statusCode}`);
-            }
+                    if (Number.isFinite(statusCode) && (statusCode < 200 || statusCode >= 300)) {
+                        throw new Error(`[Mihomo 配置生成] 模板下载失败，HTTP ${statusCode}`);
+                    }
 
-            if (!response || response.body === undefined) {
-                throw new Error("[Mihomo 配置生成] 模板响应内容为空");
-            }
+                    if (!response || response.body === undefined) {
+                        throw new Error("[Mihomo 配置生成] 模板响应内容为空");
+                    }
 
-            return String(response.body);
+                    return String(response.body);
+                });
         }
 
         if (typeof fetch === "function") {
-            const response = await fetch(url);
+            return fetch(url).then((response) => {
+                if (!response.ok) {
+                    throw new Error(`[Mihomo 配置生成] 模板下载失败，HTTP ${response.status}`);
+                }
 
-            if (!response.ok) {
-                throw new Error(`[Mihomo 配置生成] 模板下载失败，HTTP ${response.status}`);
-            }
-
-            return await response.text();
+                return response.text();
+            });
         }
 
         if (
@@ -394,7 +397,7 @@ async function main(config) {
             $httpClient &&
             typeof $httpClient.get === "function"
         ) {
-            return await new Promise((resolve, reject) => {
+            return new Promise((resolve, reject) => {
                 $httpClient.get(url, (error, response, body) => {
                     if (error) {
                         reject(new Error(`[Mihomo 配置生成] 模板下载失败：${error}`));
@@ -413,8 +416,24 @@ async function main(config) {
             });
         }
 
-        throw new Error(
-            "[Mihomo 配置生成] 当前运行环境不支持下载模板，请使用 Sub-Store 或 Node.js",
+        return Promise.reject(
+            new Error("[Mihomo 配置生成] 当前运行环境不支持下载模板，请使用 Sub-Store 或 Node.js"),
+        );
+    }
+
+    function downloadTemplate(templateUrls, index = 0, lastError = null) {
+        if (index >= templateUrls.length) {
+            return Promise.reject(
+                new Error(
+                    `[Mihomo 配置生成] 模板下载失败：${
+                        lastError ? lastError.message : "未知错误"
+                    }`,
+                ),
+            );
+        }
+
+        return downloadTemplateUrl(templateUrls[index]).catch((error) =>
+            downloadTemplate(templateUrls, index + 1, error),
         );
     }
 
