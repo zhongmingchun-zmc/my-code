@@ -72,15 +72,7 @@ async function main(config) {
         {
             name: "德国",
             flag: "🇩🇪",
-            keywords: [
-                "德国",
-                "德國",
-                "DE",
-                "Germany",
-                "German",
-                "Frankfurt",
-                "法兰克福",
-                "法蘭克福",
+            keywords: ["德国", "德國", "DE", "Germany", "German", "Frankfurt", "法兰克福", "法蘭克福",
             ],
         },
         {
