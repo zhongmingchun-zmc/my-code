@@ -161,15 +161,16 @@ function sortNodeNamesByRegionPriority(nodeNames) {
 
 /**
  * 按机场 + 地区构建 url-test 分组（只在该组合有节点时创建）
- * 分组顺序按地区优先级排列，同一地区内按机场声明顺序
+ * 分组顺序按机场声明顺序排列，同一机场内按地区优先级排列：
+ * 良心云-香港、良心云-日本… → 老狗-香港、老狗-日本…
  * @param {string[]} nodeNames 全部节点名
  * @returns {Object[]} 地区分组
  */
 function buildRegionGroups(nodeNames) {
     const groups = [];
 
-    for (const region of getOrderedRegions()) {
-        for (const airport of airportKeywords) {
+    for (const airport of airportKeywords) {
+        for (const region of getOrderedRegions()) {
             const matched = nodeNames.filter((name) =>
                 name.includes(airport) && matchAnyKeyword(name, region.keywords));
 
