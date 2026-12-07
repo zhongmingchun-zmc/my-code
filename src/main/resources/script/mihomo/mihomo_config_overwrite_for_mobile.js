@@ -47,6 +47,15 @@ const serviceGroupConfigs = [
 const rules = [
     // AI
     "GEOSITE,category-ai-!cn,🤖 AI",
+    // Apple
+    "DOMAIN-SUFFIX,apple.com.cn,DIRECT",
+    "DOMAIN-SUFFIX,cdn-apple.com,DIRECT",
+    "DOMAIN-SUFFIX,icloud.com.cn,DIRECT",
+    "DOMAIN-SUFFIX,icloud-content.com.cn,DIRECT",
+    "DOMAIN-SUFFIX,icloud.net.cn,DIRECT",
+    "DOMAIN-SUFFIX,time.apple.com,DIRECT",
+    "DOMAIN-SUFFIX,time-macos.apple.com,DIRECT",
+    "DOMAIN-KEYWORD,iosapps,DIRECT",
     // 国外
     "GEOSITE,geolocation-!cn,🌐 国外",
     // 国内
