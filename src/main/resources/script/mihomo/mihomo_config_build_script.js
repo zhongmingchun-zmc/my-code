@@ -3,15 +3,16 @@
  *
  * Runtime: Sub-Store
  *
- * 前置操作：从订阅添加节点
- * 当前操作：引用本 JavaScript 文件
+ * 输入：节点数组，或 Sub-Store 文件对象
+ * 输出：完整 Mihomo 配置 YAML
  */
-function main(config) {
+function operator(input) {
     // =================================================
     // 1. 可调参数
     // =================================================
-    const templateUrl =
-        "https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml";
+    const templateUrls = [
+        "https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml",
+    ];
 
     // 机场名称关键词。节点名称中命中这些关键词后，才会归入该机场的地区组。
     const airportKeywords = ["良心云", "老狗"];
@@ -346,6 +347,16 @@ function main(config) {
         return yaml.safeLoad(text);
     }
 
+    function dumpYaml(config) {
+        const yaml = getYamlAdapter();
+
+        if (!yaml || typeof yaml.safeDump !== "function") {
+            throw new Error("[Mihomo 配置生成] 当前运行环境缺少 YAML 输出器");
+        }
+
+        return yaml.safeDump(config);
+    }
+
     function downloadTemplateUrl(templateUrl) {
         if (!templateUrl || !String(templateUrl).trim()) {
             return Promise.reject(new Error("[Mihomo 配置生成] 模板地址不能为空"));
@@ -633,36 +644,48 @@ function main(config) {
         return [proxyGroup, directGroup, manualGroup, ...regionGroups, ...serviceGroups];
     }
 
+    const fileContainer =
+        input && typeof input === "object" && !Array.isArray(input) && typeof input.$content === "string"
+            ? input
+            : null;
+    const config = fileContainer ? parseYaml(fileContainer.$content) || {} : input;
     const sourceProxies = Array.isArray(config)
         ? config
         : config && typeof config === "object" && Array.isArray(config.proxies)
             ? config.proxies
             : [];
-    const templateText = await downloadTemplate(templateUrl);
-    const templateConfig = parseYaml(templateText);
 
-    if (!templateConfig || typeof templateConfig !== "object" || Array.isArray(templateConfig)) {
-        throw new Error("[Mihomo 配置生成] 下载的模板不是有效的 YAML 对象");
-    }
+    return downloadTemplate(templateUrls).then((templateText) => {
+        const templateConfig = parseYaml(templateText);
 
-    const nodeRecords = normalizeProxies(sourceProxies);
-    classifyNodes(nodeRecords);
+        if (!templateConfig || typeof templateConfig !== "object" || Array.isArray(templateConfig)) {
+            throw new Error("[Mihomo 配置生成] 下载的模板不是有效的 YAML 对象");
+        }
 
-    const normalizedProxies = nodeRecords.map((record) => record.proxy);
-    const nodeNames = nodeRecords.map((record) => record.name);
-    const regionGroups = buildRegionGroups(nodeRecords);
-    const proxyGroups = buildProxyGroups(nodeNames, regionGroups);
+        const nodeRecords = normalizeProxies(sourceProxies);
+        classifyNodes(nodeRecords);
 
-    const generatedConfig = Object.assign({}, templateConfig);
-    generatedConfig.proxies = normalizedProxies;
-    generatedConfig["proxy-groups"] = proxyGroups;
-    generatedConfig.rules = [...rules];
+        const normalizedProxies = nodeRecords.map((record) => record.proxy);
+        const nodeNames = nodeRecords.map((record) => record.name);
+        const regionGroups = buildRegionGroups(nodeRecords);
+        const proxyGroups = buildProxyGroups(nodeNames, regionGroups);
 
-    return generatedConfig;
+        const generatedConfig = Object.assign({}, templateConfig);
+        generatedConfig.proxies = normalizedProxies;
+        generatedConfig["proxy-groups"] = proxyGroups;
+        generatedConfig.rules = [...rules];
+
+        if (fileContainer) {
+            fileContainer.$content = dumpYaml(generatedConfig);
+            return fileContainer;
+        }
+
+        return dumpYaml(generatedConfig);
+    });
 }
 
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
-        main: main,
+        operator: operator,
     };
 }
