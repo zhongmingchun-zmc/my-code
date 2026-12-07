@@ -1,6 +1,6 @@
 /**
  * Mihomo 配置生成脚本
- * Version: 1.0.0
+ * Version: 1.0.1
  * Runtime: Sub-Store
  *
  * 输入：节点数组，或 Sub-Store 文件对象
@@ -11,11 +11,17 @@ function operator(input) {
     // 1. 可调参数
     // =================================================
     const templateUrls = [
+        "https://cdn.jsdelivr.net/gh/zhongmingchun-zmc/my-code@main/src/main/resources/template/mihomo_common_config_template.yaml",
         "https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml",
     ];
 
-    // 机场名称关键词。节点名称中命中这些关键词后，才会归入该机场的地区组。
-    const airportKeywords = ["良心云", "老狗"];
+    // 机场名称关键词及可选等级筛选。节点在机场下再按等级分组。
+    const airportConfigs = [
+        { keyword: "良心云", tiers: [] },
+        { keyword: "老狗", tiers: ["精品", "优选", "经济"] },
+    ];
+    const airportKeywords = airportConfigs.map((airport) => airport.keyword);
+    const airportTierMap = new Map(airportConfigs.map((airport) => [airport.keyword, airport.tiers]));
 
     // 地区关键词。可按订阅中的实际节点命名继续增删。
     const regionConfigs = [
@@ -347,14 +353,126 @@ function operator(input) {
         return yaml.safeLoad(text);
     }
 
-    function dumpYaml(config) {
-        const yaml = getYamlAdapter();
-
-        if (!yaml || typeof yaml.safeDump !== "function") {
-            throw new Error("[Mihomo 配置生成] 当前运行环境缺少 YAML 输出器");
+    function formatYamlScalar(value) {
+        if (value === null) {
+            return "null";
         }
 
-        return yaml.safeDump(config);
+        if (value instanceof Date) {
+            return `'${value.toISOString()}'`;
+        }
+
+        const text = String(value);
+        const needsQuotes =
+            text === "" ||
+            /^\s|\s$/.test(text) ||
+            /[\n\r\t]/.test(text) ||
+            /[,:\[\]{}#&*!|>'"%@`]/.test(text) ||
+            /^[-?:]/.test(text) ||
+            /^(?:null|~|true|false|yes|no|on|off)$/i.test(text) ||
+            /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(text) ||
+            /^\d{4}-\d{2}-\d{2}(?:[Tt ].*)?$/.test(text);
+
+        return needsQuotes ? `'${text.replace(/'/g, "''")}'` : text;
+    }
+
+    function formatYamlKey(key) {
+        const text = String(key);
+        return /^[A-Za-z_][A-Za-z0-9_-]*$/.test(text) ? text : formatYamlScalar(text);
+    }
+
+    function formatInlineValue(value) {
+        if (value === null) {
+            return "null";
+        }
+
+        if (Array.isArray(value)) {
+            if (value.length === 0) {
+                return "[ ]";
+            }
+
+            return `[ ${value.map((item) => formatInlineValue(item)).join(", ")} ]`;
+        }
+
+        if (value && typeof value === "object") {
+            const entries = Object.entries(value).filter(([, item]) => item !== undefined);
+
+            if (entries.length === 0) {
+                return "{ }";
+            }
+
+            return `{ ${entries
+                .map(([key, item]) => `${formatYamlKey(key)}: ${formatInlineValue(item)}`)
+                .join(", ")} }`;
+        }
+
+        if (typeof value === "number" && !Number.isFinite(value)) {
+            return formatYamlScalar(String(value));
+        }
+
+        if (typeof value !== "string") {
+            return String(value);
+        }
+
+        return formatYamlScalar(value);
+    }
+
+    function formatFlowList(key, items) {
+        if (!items || items.length === 0) {
+            return [`${key}: []`];
+        }
+
+        return [`${key}:`, ...items.map((item) => `  - ${formatInlineValue(item)}`)];
+    }
+
+    function formatRuleList(items) {
+        if (!items || items.length === 0) {
+            return ["rules: []"];
+        }
+
+        return ["rules:", ...items.map((item) => `  - ${item}`)];
+    }
+
+    function replaceTopLevelSection(source, key, replacementLines) {
+        const lines = String(source).replace(/\r\n?/g, "\n").split("\n");
+        const header = new RegExp(`^${key}:\\s*(?:#.*)?$`);
+        const start = lines.findIndex((line) => header.test(line));
+
+        if (start < 0) {
+            return `${String(source).trimEnd()}\n\n${replacementLines.join("\n")}\n`;
+        }
+
+        let end = start + 1;
+
+        while (end < lines.length) {
+            const line = lines[end];
+
+            if (/^\s/.test(line) || /^\s*(?:#.*)?$/.test(line)) {
+                end += 1;
+                continue;
+            }
+
+            break;
+        }
+
+        return [
+            ...lines.slice(0, start),
+            ...replacementLines,
+            "",
+            ...lines.slice(end),
+        ].join("\n");
+    }
+
+    function renderConfigYaml(templateText, proxies, proxyGroups, ruleList) {
+        let output = String(templateText).replace(/^\uFEFF/, "");
+        output = replaceTopLevelSection(output, "proxies", formatFlowList("proxies", proxies));
+        output = replaceTopLevelSection(
+            output,
+            "proxy-groups",
+            formatFlowList("proxy-groups", proxyGroups),
+        );
+        output = replaceTopLevelSection(output, "rules", formatRuleList(ruleList));
+        return `${output.trimEnd()}\n`;
     }
 
     function downloadTemplateUrl(templateUrl) {
@@ -448,8 +566,9 @@ function operator(input) {
         );
     }
 
-    function regionGroupName(airportKeyword, region) {
-        return `${region.flag} ${airportKeyword}-${region.name}`;
+    function regionGroupName(airportKeyword, region, tier) {
+        const tierLabel = tier ? `[${tier}]` : "";
+        return `${region.flag} ${airportKeyword}-${tierLabel}${region.name}`;
     }
 
     function reservedGroupNames() {
@@ -465,9 +584,13 @@ function operator(input) {
             ...serviceGroupConfigs.map((item) => item.name),
         ]);
 
-        for (const airportKeyword of airportKeywords) {
+        for (const airport of airportConfigs) {
+            const tiers = airport.tiers.length > 0 ? airport.tiers : [""];
+
             for (const region of regionConfigs) {
-                names.add(regionGroupName(airportKeyword, region));
+                for (const tier of tiers) {
+                    names.add(regionGroupName(airport.keyword, region, tier));
+                }
             }
         }
 
@@ -512,6 +635,7 @@ function operator(input) {
                 name: proxy.name,
                 airportKeyword: "",
                 region: null,
+                tier: "",
             });
         }
 
@@ -545,8 +669,32 @@ function operator(input) {
                 continue;
             }
 
+            const tiers = airportTierMap.get(airportMatch.keyword) || [];
+            let tier = "";
+
+            if (tiers.length > 0) {
+                let bestTier = null;
+                let bestIndex = Number.POSITIVE_INFINITY;
+
+                for (const currentTier of tiers) {
+                    const index = record.name.indexOf(`[${currentTier}]`);
+
+                    if (index >= 0 && index < bestIndex) {
+                        bestTier = currentTier;
+                        bestIndex = index;
+                    }
+                }
+
+                if (!bestTier) {
+                    continue;
+                }
+
+                tier = bestTier;
+            }
+
             record.airportKeyword = airportMatch.keyword;
             record.region = region;
+            record.tier = tier;
         }
     }
 
@@ -558,12 +706,13 @@ function operator(input) {
                 continue;
             }
 
-            const key = `${record.airportKeyword}|${record.region.name}`;
+            const key = `${record.airportKeyword}|${record.region.name}|${record.tier}`;
 
             if (!buckets.has(key)) {
                 buckets.set(key, {
                     airportKeyword: record.airportKeyword,
                     region: record.region,
+                    tier: record.tier,
                     nodeNames: [],
                 });
             }
@@ -573,22 +722,26 @@ function operator(input) {
 
         const groups = [];
 
-        for (const airportKeyword of airportKeywords) {
+        for (const airport of airportConfigs) {
+            const tiers = airport.tiers.length > 0 ? airport.tiers : [""];
+
             for (const region of regionConfigs) {
-                const bucket = buckets.get(`${airportKeyword}|${region.name}`);
+                for (const tier of tiers) {
+                    const bucket = buckets.get(`${airport.keyword}|${region.name}|${tier}`);
 
-                if (!bucket || bucket.nodeNames.length === 0) {
-                    continue;
+                    if (!bucket || bucket.nodeNames.length === 0) {
+                        continue;
+                    }
+
+                    groups.push({
+                        name: regionGroupName(airport.keyword, region, tier),
+                        type: "url-test",
+                        proxies: bucket.nodeNames,
+                        url: testUrl,
+                        interval: testInterval,
+                        tolerance: testTolerance,
+                    });
                 }
-
-                groups.push({
-                    name: regionGroupName(airportKeyword, region),
-                    type: "url-test",
-                    proxies: bucket.nodeNames,
-                    url: testUrl,
-                    interval: testInterval,
-                    tolerance: testTolerance,
-                });
             }
         }
 
@@ -670,17 +823,14 @@ function operator(input) {
         const regionGroups = buildRegionGroups(nodeRecords);
         const proxyGroups = buildProxyGroups(nodeNames, regionGroups);
 
-        const generatedConfig = Object.assign({}, templateConfig);
-        generatedConfig.proxies = normalizedProxies;
-        generatedConfig["proxy-groups"] = proxyGroups;
-        generatedConfig.rules = [...rules];
+        const outputYaml = renderConfigYaml(templateText, normalizedProxies, proxyGroups, rules);
 
         if (fileContainer) {
-            fileContainer.$content = dumpYaml(generatedConfig);
+            fileContainer.$content = outputYaml;
             return fileContainer;
         }
 
-        return dumpYaml(generatedConfig);
+        return outputYaml;
     });
 }
 
