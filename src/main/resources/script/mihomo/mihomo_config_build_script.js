@@ -1,740 +1,657 @@
 /**
  * Mihomo 配置生成脚本
  *
- * 唯一入口：
- *     const yaml = await main(proxies);
+ * Runtime: Sub-Store
  *
- * 输入：Mihomo 节点数组
- * 输出：完整的 Mihomo 配置 YAML 字符串
- *
- * 函数会下载 GitHub Raw 模板，使用输入节点覆盖 proxies，并重建
- * proxy-groups 与 rules。
+ * 前置操作：从订阅添加节点
+ * 当前操作：引用本 JavaScript 文件
  */
+async function main(config) {
+    // =================================================
+    // 1. 可调参数
+    // =================================================
+    const templateUrl =
+        "https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml";
 
-// 填入 GitHub Raw 文件链接，例如：
-// https://raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>/config.yaml
-const TEMPLATE_URL = "https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml";
+    // 机场名称关键词。节点名称中命中这些关键词后，才会归入该机场的地区组。
+    const airportKeywords = ["良心云", "老狗"];
 
-// 机场名称关键词。节点名称中命中这些关键词后，才会归入该机场的地区组。
-const AIRPORT_KEYWORDS = [
-    "良心云",
-    "老狗"
-];
+    // 地区关键词。可按订阅中的实际节点命名继续增删。
+    const regionConfigs = [
+        {
+            name: "香港",
+            flag: "🇭🇰",
+            keywords: ["香港", "HK", "Hong Kong"],
+        },
+        {
+            name: "日本",
+            flag: "🇯🇵",
+            keywords: ["日本", "JP", "Japan", "Tokyo", "东京", "東京"],
+        },
+        {
+            name: "韩国",
+            flag: "🇰🇷",
+            keywords: ["韩国", "韓國", "KR", "Korea", "South Korea", "Seoul", "首尔", "首爾"],
+        },
+        {
+            name: "新加坡",
+            flag: "🇸🇬",
+            keywords: ["新加坡", "SG", "Singapore"],
+        },
+        {
+            name: "菲律宾",
+            flag: "🇵🇭",
+            keywords: ["菲律宾", "菲律賓", "Philippines", "Manila", "马尼拉", "馬尼拉"],
+        },
+        {
+            name: "台湾",
+            flag: "🇹🇼",
+            keywords: ["台湾", "台灣", "TW", "Taiwan"],
+        },
+        {
+            name: "美国",
+            flag: "🇺🇸",
+            keywords: ["美国", "美國", "US", "United States", "America"],
+        },
+        {
+            name: "加拿大",
+            flag: "🇨🇦",
+            keywords: ["加拿大", "CA", "Canada", "Toronto", "Vancouver", "多伦多", "温哥华", "溫哥華",
+            ],
+        },
+        {
+            name: "英国",
+            flag: "🇬🇧",
+            keywords: ["英国", "英國", "UK", "United Kingdom", "London", "伦敦", "倫敦"],
+        },
+        {
+            name: "荷兰",
+            flag: "🇳🇱",
+            keywords: ["荷兰", "荷蘭", "NL", "Netherlands", "Holland", "Amsterdam", "阿姆斯特丹"],
+        },
+        {
+            name: "德国",
+            flag: "🇩🇪",
+            keywords: [
+                "德国",
+                "德國",
+                "DE",
+                "Germany",
+                "German",
+                "Frankfurt",
+                "法兰克福",
+                "法蘭克福",
+            ],
+        },
+        {
+            name: "澳大利亚",
+            flag: "🇦🇺",
+            keywords: ["澳大利亚", "澳洲", "AU", "Australia", "Sydney", "悉尼", "雪梨"],
+        },
+        {
+            name: "土耳其",
+            flag: "🇹🇷",
+            keywords: ["土耳其", "TR", "Turkey", "Türkiye", "Istanbul", "伊斯坦布尔", "伊斯坦堡"],
+        },
+    ];
 
-// 地区关键词。可按订阅中的实际节点命名继续增删。
-const REGION_CONFIGS = [
-    {
-        name: "香港",
-        flag: "🇭🇰",
-        keywords: ["香港", "HK", "Hong Kong"]
-    },
-    {
-        name: "日本",
-        flag: "🇯🇵",
-        keywords: ["日本", "JP", "Japan", "Tokyo", "东京", "東京"]
-    },
-    {
-        name: "韩国",
-        flag: "🇰🇷",
-        keywords: ["韩国", "韓國", "KR", "Korea", "South Korea", "Seoul", "首尔", "首爾"]
-    },
-    {
-        name: "新加坡",
-        flag: "🇸🇬",
-        keywords: ["新加坡", "SG", "Singapore"]
-    },
-    {
-        name: "菲律宾",
-        flag: "🇵🇭",
-        keywords: ["菲律宾", "菲律賓", "Philippines", "Manila", "马尼拉", "馬尼拉"]
-    },
-    {
-        name: "台湾",
-        flag: "🇹🇼",
-        keywords: ["台湾", "台灣", "TW", "Taiwan"]
-    },
-    {
-        name: "美国",
-        flag: "🇺🇸",
-        keywords: ["美国", "美國", "US", "United States", "America"]
-    },
-    {
-        name: "加拿大",
-        flag: "🇨🇦",
-        keywords: ["加拿大", "CA", "Canada", "Toronto", "Vancouver", "多伦多", "温哥华", "溫哥華"]
-    },
-    {
-        name: "英国",
-        flag: "🇬🇧",
-        keywords: ["英国", "英國", "UK", "United Kingdom", "London", "伦敦", "倫敦"]
-    },
-    {
-        name: "荷兰",
-        flag: "🇳🇱",
-        keywords: ["荷兰", "荷蘭", "NL", "Netherlands", "Holland", "Amsterdam", "阿姆斯特丹"]
-    },
-    {
-        name: "德国",
-        flag: "🇩🇪",
-        keywords: ["德国", "德國", "DE", "Germany", "German", "Frankfurt", "法兰克福", "法蘭克福"]
-    },
-    {
-        name: "澳大利亚",
-        flag: "🇦🇺",
-        keywords: ["澳大利亚", "澳洲", "AU", "Australia", "Sydney", "悉尼", "雪梨"]
-    },
-    {
-        name: "土耳其",
-        flag: "🇹🇷",
-        keywords: ["土耳其", "TR", "Turkey", "Türkiye", "Istanbul", "伊斯坦布尔", "伊斯坦堡"]
-    }
-];
+    const testUrl = "https://www.gstatic.com/generate_204";
+    const testInterval = 300;
+    const testTolerance = 50;
 
-const TEST_URL = "https://www.gstatic.com/generate_204";
-const TEST_INTERVAL = 300;
-const TEST_TOLERANCE = 50;
+    const proxyGroupName = "🚀 Proxy";
+    const directGroupName = "➡️直连";
+    const manualGroupName = "🎛️ 手动选择";
 
-const PROXY_GROUP_NAME = "🚀 Proxy";
-const DIRECT_GROUP_NAME = "➡️直连";
-const MANUAL_GROUP_NAME = "🎛️ 手动选择";
+    const serviceGroupConfigs = [
+        {name: "🤖 AI", defaultSelected: proxyGroupName},
+        {name: "▶️ YouTube", defaultSelected: proxyGroupName},
+        {name: "🎵 TikTok", defaultSelected: proxyGroupName},
+        {name: "🎬 Netflix", defaultSelected: proxyGroupName},
+        {name: "🔎 Google", defaultSelected: proxyGroupName},
+        {name: "🅾️ Oracle", defaultSelected: proxyGroupName},
+        {name: "🐙 GitHub", defaultSelected: proxyGroupName},
+        {name: "🍎 Apple-基础服务", defaultSelected: directGroupName},
+        {name: "🍎 Apple-APNs", defaultSelected: proxyGroupName},
+        {name: "🍎 Apple", defaultSelected: proxyGroupName},
+        {name: "💻 Microsoft", defaultSelected: proxyGroupName},
+        {name: "✈️ Telegram", defaultSelected: proxyGroupName},
+        {name: "🐦 Twitter", defaultSelected: proxyGroupName},
+        {name: "📘 Meta", defaultSelected: proxyGroupName},
+        {name: "🎮 Steam-基础服务", defaultSelected: directGroupName},
+        {name: "🎮 Steam", defaultSelected: proxyGroupName},
+        {name: "🛍️ Ubisoft-商城", defaultSelected: proxyGroupName},
+        {name: "🎮 Ubisoft", defaultSelected: directGroupName},
+        {name: "🕹️ PlayStation-基础服务", defaultSelected: directGroupName},
+        {name: "🕹️ PlayStation", defaultSelected: proxyGroupName},
+        {name: "⏱️ SpeedTest", defaultSelected: directGroupName},
+        {name: "🛰️ DNS与IP检测", defaultSelected: proxyGroupName},
+        {name: "☁️ CDN", defaultSelected: proxyGroupName},
+        {name: "🌐 国外", defaultSelected: proxyGroupName},
+        {name: "🇨🇳 国内", defaultSelected: directGroupName},
+        {name: "🐟 漏网之鱼", defaultSelected: proxyGroupName},
+    ];
 
-const SERVICE_GROUP_CONFIGS = [
-    {name: "🤖 AI", defaultSelected: PROXY_GROUP_NAME},
-    {name: "▶️ YouTube", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🎵 TikTok", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🎬 Netflix", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🔎 Google", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🅾️ Oracle", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🐙 GitHub", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🍎 Apple-基础服务", defaultSelected: DIRECT_GROUP_NAME},
-    {name: "🍎 Apple-APNs", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🍎 Apple", defaultSelected: PROXY_GROUP_NAME},
-    {name: "💻 Microsoft", defaultSelected: PROXY_GROUP_NAME},
-    {name: "✈️ Telegram", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🐦 Twitter", defaultSelected: PROXY_GROUP_NAME},
-    {name: "📘 Meta", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🎮 Steam-基础服务", defaultSelected: DIRECT_GROUP_NAME},
-    {name: "🎮 Steam", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🛍️ Ubisoft-商城", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🎮 Ubisoft", defaultSelected: DIRECT_GROUP_NAME},
-    {name: "🕹️ PlayStation-基础服务", defaultSelected: DIRECT_GROUP_NAME},
-    {name: "🕹️ PlayStation", defaultSelected: PROXY_GROUP_NAME},
-    {name: "⏱️ SpeedTest", defaultSelected: DIRECT_GROUP_NAME},
-    {name: "🛰️ DNS与IP检测", defaultSelected: PROXY_GROUP_NAME},
-    {name: "☁️ CDN", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🌐 国外", defaultSelected: PROXY_GROUP_NAME},
-    {name: "🇨🇳 国内", defaultSelected: DIRECT_GROUP_NAME},
-    {name: "🐟 漏网之鱼", defaultSelected: PROXY_GROUP_NAME}
-];
+    const rules = [
+        "GEOSITE,private,DIRECT",
 
-const RULES = [
+        "GEOSITE,category-ai-!cn,🤖 AI",
 
-    "GEOSITE,private,DIRECT",
+        "GEOSITE,youtube,▶️ YouTube",
 
-    "GEOSITE,category-ai-!cn,🤖 AI",
+        "GEOSITE,tiktok,🎵 TikTok",
 
-    "GEOSITE,youtube,▶️ YouTube",
+        "GEOSITE,netflix,🎬 Netflix",
+        "GEOIP,netflix,🎬 Netflix,no-resolve",
 
-    "GEOSITE,tiktok,🎵 TikTok",
+        "GEOSITE,google,🔎 Google",
+        "GEOIP,google,🔎 Google,no-resolve",
 
-    "GEOSITE,netflix,🎬 Netflix",
-    "GEOIP,netflix,🎬 Netflix,no-resolve",
+        "GEOSITE,oracle,🅾️ Oracle",
 
-    "GEOSITE,google,🔎 Google",
-    "GEOIP,google,🔎 Google,no-resolve",
+        "GEOSITE,github,🐙 GitHub",
 
-    "GEOSITE,oracle,🅾️ Oracle",
+        "DOMAIN-SUFFIX,push.apple.com,🍎 Apple-APNs",
+        "DOMAIN-SUFFIX,push-apple.com,🍎 Apple-APNs",
+        "DOMAIN-SUFFIX,courier-push-apple.com,🍎 Apple-APNs",
+        "DOMAIN-SUFFIX,courier-push-apple.com.akadns.net,🍎 Apple-APNs",
 
-    "GEOSITE,github,🐙 GitHub",
+        "DOMAIN-SUFFIX,apple.com.cn,🍎 Apple-基础服务",
+        "DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple-基础服务",
+        "DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple-基础服务",
+        "DOMAIN-SUFFIX,icloud-content.com.cn,🍎 Apple-基础服务",
+        "DOMAIN-SUFFIX,icloud.net.cn,🍎 Apple-基础服务",
+        "DOMAIN-SUFFIX,time.apple.com,🍎 Apple-基础服务",
+        "DOMAIN-SUFFIX,time-macos.apple.com,🍎 Apple-基础服务",
+        "DOMAIN-KEYWORD,iosapps,🍎 Apple-基础服务",
 
-    "DOMAIN-SUFFIX,push.apple.com,🍎 Apple-APNs",
-    "DOMAIN-SUFFIX,push-apple.com,🍎 Apple-APNs",
-    "DOMAIN-SUFFIX,courier-push-apple.com,🍎 Apple-APNs",
-    "DOMAIN-SUFFIX,courier-push-apple.com.akadns.net,🍎 Apple-APNs",
+        "DOMAIN-KEYWORD,apple,🍎 Apple",
 
-    "DOMAIN-SUFFIX,apple.com.cn,🍎 Apple-基础服务",
-    "DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple-基础服务",
-    "DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple-基础服务",
-    "DOMAIN-SUFFIX,icloud-content.com.cn,🍎 Apple-基础服务",
-    "DOMAIN-SUFFIX,icloud.net.cn,🍎 Apple-基础服务",
-    "DOMAIN-SUFFIX,time.apple.com,🍎 Apple-基础服务",
-    "DOMAIN-SUFFIX,time-macos.apple.com,🍎 Apple-基础服务",
-    "DOMAIN-KEYWORD,iosapps,🍎 Apple-基础服务",
+        "GEOSITE,microsoft,💻 Microsoft",
 
-    "DOMAIN-KEYWORD,apple,🍎 Apple",
+        "GEOSITE,telegram,✈️ Telegram",
+        "GEOIP,telegram,✈️ Telegram,no-resolve",
+        "IP-CIDR,91.105.192.0/23,✈️ Telegram,no-resolve",
+        "IP-CIDR,91.108.4.0/22,✈️ Telegram,no-resolve",
+        "IP-CIDR,91.108.8.0/22,✈️ Telegram,no-resolve",
+        "IP-CIDR,91.108.12.0/22,✈️ Telegram,no-resolve",
+        "IP-CIDR,91.108.16.0/22,✈️ Telegram,no-resolve",
+        "IP-CIDR,91.108.20.0/22,✈️ Telegram,no-resolve",
+        "IP-CIDR,91.108.56.0/22,✈️ Telegram,no-resolve",
+        "IP-CIDR,149.154.160.0/20,✈️ Telegram,no-resolve",
+        "IP-CIDR,185.76.151.0/24,✈️ Telegram,no-resolve",
+        "IP-CIDR6,2001:67c:4e8::/48,✈️ Telegram,no-resolve",
+        "IP-CIDR6,2001:b28:f23c::/48,✈️ Telegram,no-resolve",
+        "IP-CIDR6,2001:b28:f23d::/48,✈️ Telegram,no-resolve",
+        "IP-CIDR6,2001:b28:f23f::/48,✈️ Telegram,no-resolve",
+        "IP-CIDR6,2a0a:f280::/32,✈️ Telegram,no-resolve",
 
-    "GEOSITE,microsoft,💻 Microsoft",
+        "GEOSITE,twitter,🐦 Twitter",
+        "GEOIP,twitter,🐦 Twitter,no-resolve",
 
-    "GEOSITE,telegram,✈️ Telegram",
-    "GEOIP,telegram,✈️ Telegram,no-resolve",
-    "IP-CIDR,91.105.192.0/23,✈️ Telegram,no-resolve",
-    "IP-CIDR,91.108.4.0/22,✈️ Telegram,no-resolve",
-    "IP-CIDR,91.108.8.0/22,✈️ Telegram,no-resolve",
-    "IP-CIDR,91.108.12.0/22,✈️ Telegram,no-resolve",
-    "IP-CIDR,91.108.16.0/22,✈️ Telegram,no-resolve",
-    "IP-CIDR,91.108.20.0/22,✈️ Telegram,no-resolve",
-    "IP-CIDR,91.108.56.0/22,✈️ Telegram,no-resolve",
-    "IP-CIDR,149.154.160.0/20,✈️ Telegram,no-resolve",
-    "IP-CIDR,185.76.151.0/24,✈️ Telegram,no-resolve",
-    "IP-CIDR6,2001:67c:4e8::/48,✈️ Telegram,no-resolve",
-    "IP-CIDR6,2001:b28:f23c::/48,✈️ Telegram,no-resolve",
-    "IP-CIDR6,2001:b28:f23d::/48,✈️ Telegram,no-resolve",
-    "IP-CIDR6,2001:b28:f23f::/48,✈️ Telegram,no-resolve",
-    "IP-CIDR6,2a0a:f280::/32,✈️ Telegram,no-resolve",
+        "GEOSITE,meta,📘 Meta",
+        "GEOIP,facebook,📘 Meta,no-resolve",
 
-    "GEOSITE,twitter,🐦 Twitter",
-    "GEOIP,twitter,🐦 Twitter,no-resolve",
+        "DOMAIN,steamcdn-a.akamaihd.net,🎮 Steam-基础服务",
+        "DOMAIN-SUFFIX,steamcontent.com,🎮 Steam-基础服务",
+        "DOMAIN-SUFFIX,steamserver.net,🎮 Steam-基础服务",
+        "DOMAIN-SUFFIX,oss-accelerate.aliyuncs.com,🎮 Steam-基础服务",
 
-    "GEOSITE,meta,📘 Meta",
-    "GEOIP,facebook,📘 Meta,no-resolve",
+        "DOMAIN-KEYWORD,steam,🎮 Steam",
 
-    "DOMAIN,steamcdn-a.akamaihd.net,🎮 Steam-基础服务",
-    "DOMAIN-SUFFIX,steamcontent.com,🎮 Steam-基础服务",
-    "DOMAIN-SUFFIX,steamserver.net,🎮 Steam-基础服务",
-    "DOMAIN-SUFFIX,oss-accelerate.aliyuncs.com,🎮 Steam-基础服务",
+        "DOMAIN,store.ubi.com,🛍️ Ubisoft-商城",
+        "DOMAIN,store.ubisoft.com,🛍️ Ubisoft-商城",
+        "DOMAIN,store-sessions.ecom.ubi.com,🛍️ Ubisoft-商城",
+        "DOMAIN-KEYWORD,uplay-savegames,🛍️ Ubisoft-商城",
 
-    "DOMAIN-KEYWORD,steam,🎮 Steam",
+        "DOMAIN-KEYWORD,ubi,🎮 Ubisoft",
+        "DOMAIN-KEYWORD,ubisoft,🎮 Ubisoft",
 
-    "DOMAIN,store.ubi.com,🛍️ Ubisoft-商城",
-    "DOMAIN,store.ubisoft.com,🛍️ Ubisoft-商城",
-    "DOMAIN,store-sessions.ecom.ubi.com,🛍️ Ubisoft-商城",
-    "DOMAIN-KEYWORD,uplay-savegames,🛍️ Ubisoft-商城",
+        "DOMAIN,ena.net.playstation.net,🕹️ PlayStation-基础服务",
 
-    "DOMAIN-KEYWORD,ubi,🎮 Ubisoft",
-    "DOMAIN-KEYWORD,ubisoft,🎮 Ubisoft",
+        "DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation-基础服务",
 
-    "DOMAIN,ena.net.playstation.net,🕹️ PlayStation-基础服务",
+        "DOMAIN-KEYWORD,playstation,🕹️ PlayStation",
 
-    "DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation-基础服务",
+        "GEOSITE,speedtest,⏱️ SpeedTest",
+        "DOMAIN-KEYWORD,speedtest,⏱️ SpeedTest",
 
-    "DOMAIN-KEYWORD,playstation,🕹️ PlayStation",
+        "DOMAIN-SUFFIX,browserleaks.com,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,browserleaks.org,🛰️ DNS与IP检测",
+        "DOMAIN-KEYWORD,browserleaks,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,dnsleaktest.com,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,dnsleak.com,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ipleak.net,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,whoer.net,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,dnscheck.tools,🛰️ DNS与IP检测",
 
-    "GEOSITE,speedtest,⏱️ SpeedTest",
-    "DOMAIN-KEYWORD,speedtest,⏱️ SpeedTest",
+        "DOMAIN-SUFFIX,ip.sb,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ipwho.is,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,ipapi.is,🛰️ DNS与IP检测",
 
-    "DOMAIN-SUFFIX,browserleaks.com,🛰️ DNS与IP检测",
-    "DOMAIN-SUFFIX,browserleaks.org,🛰️ DNS与IP检测",
-    "DOMAIN-KEYWORD,browserleaks,🛰️ DNS与IP检测",
-    "DOMAIN-SUFFIX,dnsleaktest.com,🛰️ DNS与IP检测",
-    "DOMAIN-SUFFIX,dnsleak.com,🛰️ DNS与IP检测",
-    "DOMAIN-SUFFIX,ipleak.net,🛰️ DNS与IP检测",
-    "DOMAIN-SUFFIX,whoer.net,🛰️ DNS与IP检测",
-    "DOMAIN-SUFFIX,dnscheck.tools,🛰️ DNS与IP检测",
+        "DOMAIN-SUFFIX,akamai.net,☁️ CDN",
+        "DOMAIN-SUFFIX,akamaihd.net,☁️ CDN",
+        "DOMAIN-SUFFIX,akamaized.net,☁️ CDN",
+        "DOMAIN-SUFFIX,akamaiedge.net,☁️ CDN",
+        "DOMAIN-SUFFIX,edgekey.net,☁️ CDN",
+        "DOMAIN-SUFFIX,edgesuite.net,☁️ CDN",
+        "DOMAIN-SUFFIX,cloudflare.com,☁️ CDN",
+        "DOMAIN-SUFFIX,cloudflare.net,☁️ CDN",
+        "DOMAIN-SUFFIX,cloudfront.net,☁️ CDN",
+        "DOMAIN-SUFFIX,fastly.net,☁️ CDN",
+        "DOMAIN-SUFFIX,fastlylb.net,☁️ CDN",
+        "DOMAIN-SUFFIX,jsdelivr.net,☁️ CDN",
+        "DOMAIN-SUFFIX,unpkg.com,☁️ CDN",
+        "DOMAIN-SUFFIX,bunnycdn.com,☁️ CDN",
+        "DOMAIN-SUFFIX,bunny.net,☁️ CDN",
+        "DOMAIN-SUFFIX,b-cdn.net,☁️ CDN",
+        "DOMAIN-SUFFIX,azureedge.net,☁️ CDN",
+        "DOMAIN-SUFFIX,msecnd.net,☁️ CDN",
+        "DOMAIN-SUFFIX,cloudinary.com,☁️ CDN",
+        "DOMAIN-SUFFIX,imgix.net,☁️ CDN",
+        "DOMAIN-SUFFIX,kxcdn.com,☁️ CDN",
+        "DOMAIN-SUFFIX,stackpathdns.com,☁️ CDN",
+        "DOMAIN-SUFFIX,stackpathcdn.com,☁️ CDN",
+        "DOMAIN-SUFFIX,bootstrapcdn.com,☁️ CDN",
+        "DOMAIN-SUFFIX,incapsula.com,☁️ CDN",
+        "DOMAIN-SUFFIX,impervadns.net,☁️ CDN",
+        "DOMAIN-SUFFIX,sucuri.net,☁️ CDN",
+        "DOMAIN-SUFFIX,netlify.app,☁️ CDN",
+        "DOMAIN-SUFFIX,netlify.com,☁️ CDN",
+        "DOMAIN-SUFFIX,vercel.app,☁️ CDN",
+        "DOMAIN-SUFFIX,vercel.com,☁️ CDN",
+        "DOMAIN-SUFFIX,now.sh,☁️ CDN",
+        "DOMAIN-SUFFIX,cdn77.org,☁️ CDN",
+        "DOMAIN-SUFFIX,hwcdn.net,☁️ CDN",
 
-    "DOMAIN-SUFFIX,ip.sb,🛰️ DNS与IP检测",
-    "DOMAIN-SUFFIX,ipwho.is,🛰️ DNS与IP检测",
-    "DOMAIN-SUFFIX,ipapi.is,🛰️ DNS与IP检测",
+        "GEOSITE,geolocation-!cn,🌐 国外",
 
-    "DOMAIN-SUFFIX,akamai.net,☁️ CDN",
-    "DOMAIN-SUFFIX,akamaihd.net,☁️ CDN",
-    "DOMAIN-SUFFIX,akamaized.net,☁️ CDN",
-    "DOMAIN-SUFFIX,akamaiedge.net,☁️ CDN",
-    "DOMAIN-SUFFIX,edgekey.net,☁️ CDN",
-    "DOMAIN-SUFFIX,edgesuite.net,☁️ CDN",
-    "DOMAIN-SUFFIX,cloudflare.com,☁️ CDN",
-    "DOMAIN-SUFFIX,cloudflare.net,☁️ CDN",
-    "DOMAIN-SUFFIX,cloudfront.net,☁️ CDN",
-    "DOMAIN-SUFFIX,fastly.net,☁️ CDN",
-    "DOMAIN-SUFFIX,fastlylb.net,☁️ CDN",
-    "DOMAIN-SUFFIX,jsdelivr.net,☁️ CDN",
-    "DOMAIN-SUFFIX,unpkg.com,☁️ CDN",
-    "DOMAIN-SUFFIX,bunnycdn.com,☁️ CDN",
-    "DOMAIN-SUFFIX,bunny.net,☁️ CDN",
-    "DOMAIN-SUFFIX,b-cdn.net,☁️ CDN",
-    "DOMAIN-SUFFIX,azureedge.net,☁️ CDN",
-    "DOMAIN-SUFFIX,msecnd.net,☁️ CDN",
-    "DOMAIN-SUFFIX,cloudinary.com,☁️ CDN",
-    "DOMAIN-SUFFIX,imgix.net,☁️ CDN",
-    "DOMAIN-SUFFIX,kxcdn.com,☁️ CDN",
-    "DOMAIN-SUFFIX,stackpathdns.com,☁️ CDN",
-    "DOMAIN-SUFFIX,stackpathcdn.com,☁️ CDN",
-    "DOMAIN-SUFFIX,bootstrapcdn.com,☁️ CDN",
-    "DOMAIN-SUFFIX,incapsula.com,☁️ CDN",
-    "DOMAIN-SUFFIX,impervadns.net,☁️ CDN",
-    "DOMAIN-SUFFIX,sucuri.net,☁️ CDN",
-    "DOMAIN-SUFFIX,netlify.app,☁️ CDN",
-    "DOMAIN-SUFFIX,netlify.com,☁️ CDN",
-    "DOMAIN-SUFFIX,vercel.app,☁️ CDN",
-    "DOMAIN-SUFFIX,vercel.com,☁️ CDN",
-    "DOMAIN-SUFFIX,now.sh,☁️ CDN",
-    "DOMAIN-SUFFIX,cdn77.org,☁️ CDN",
-    "DOMAIN-SUFFIX,hwcdn.net,☁️ CDN",
+        "GEOSITE,cn,🇨🇳 国内",
+        "GEOIP,CN,🇨🇳 国内,no-resolve",
 
-    "GEOSITE,geolocation-!cn,🌐 国外",
+        "MATCH,🐟 漏网之鱼",
+    ];
 
-    "GEOSITE,cn,🇨🇳 国内",
-    "GEOIP,CN,🇨🇳 国内,no-resolve",
-
-    "MATCH,🐟 漏网之鱼"
-];
-
-function escapeRegExp(value) {
-    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function buildKeywordRegex(keyword) {
-    const normalized = String(keyword).trim().toLowerCase();
-    const escaped = escapeRegExp(normalized);
-
-    // 两三位英文代码只阻止相邻英文字母，既能识别 JP01/US-01，
-    // 也能避免 US 命中 Russia、DE 命中 delivery。
-    if (/^[a-z]{2,3}$/.test(normalized)) {
-        return new RegExp(
-            `(^|[^a-z])(${escaped})(?=$|[^a-z])`,
-            "i"
-        );
+    function escapeRegExp(value) {
+        return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }
 
-    return new RegExp(escaped, "i");
-}
+    function buildKeywordRegex(keyword) {
+        const normalized = String(keyword).trim().toLowerCase();
+        const escaped = escapeRegExp(normalized);
 
-function findEarliestKeyword(text, keywords) {
-    let bestMatch = null;
-
-    for (const keyword of keywords) {
-        const regex = buildKeywordRegex(keyword);
-        const match = regex.exec(text);
-
-        if (!match) {
-            continue;
+        // 两三位英文代码只阻止相邻英文字母，既能识别 JP01/US-01，
+        // 也能避免 US 命中 Russia、DE 命中 delivery。
+        if (/^[a-z]{2,3}$/.test(normalized)) {
+            return new RegExp(`(^|[^a-z])(${escaped})(?=$|[^a-z])`, "i");
         }
 
-        const leadingLength = match[1] ? match[1].length : 0;
-        const index = match.index + leadingLength;
-        const candidate = {
-            keyword: keyword,
-            index: index,
-            length: String(keyword).length
-        };
-
-        if (
-            !bestMatch ||
-            candidate.index < bestMatch.index ||
-            (
-                candidate.index === bestMatch.index &&
-                candidate.length > bestMatch.length
-            )
-        ) {
-            bestMatch = candidate;
-        }
+        return new RegExp(escaped, "i");
     }
 
-    return bestMatch;
-}
+    function findEarliestKeyword(text, keywords) {
+        let bestMatch = null;
 
-function getYamlAdapter() {
-    if (
-        typeof ProxyUtils !== "undefined" &&
-        ProxyUtils &&
-        ProxyUtils.yaml &&
-        typeof ProxyUtils.yaml.safeLoad === "function"
-    ) {
-        return ProxyUtils.yaml;
-    }
+        for (const keyword of keywords) {
+            const regex = buildKeywordRegex(keyword);
+            const match = regex.exec(text);
 
-    if (
-        typeof YAML !== "undefined" &&
-        YAML &&
-        typeof YAML.safeLoad === "function"
-    ) {
-        return YAML;
-    }
-
-    if (
-        typeof YAML !== "undefined" &&
-        YAML &&
-        typeof YAML.parse === "function"
-    ) {
-        return {
-            safeLoad: YAML.parse.bind(YAML),
-            safeDump: typeof YAML.stringify === "function"
-                ? YAML.stringify.bind(YAML)
-                : null
-        };
-    }
-
-    return null;
-}
-
-function parseYaml(text) {
-    const yaml = getYamlAdapter();
-
-    if (!yaml) {
-        throw new Error(
-            "[Mihomo 配置生成] 当前运行环境缺少 YAML 解析器"
-        );
-    }
-
-    return yaml.safeLoad(text);
-}
-
-function dumpYaml(config) {
-    const yaml = getYamlAdapter();
-
-    if (!yaml || typeof yaml.safeDump !== "function") {
-        throw new Error(
-            "[Mihomo 配置生成] 当前运行环境缺少 YAML 输出器"
-        );
-    }
-
-    return yaml.safeDump(config);
-}
-
-function validateProxies(proxies) {
-    if (!Array.isArray(proxies)) {
-        throw new Error("[Mihomo 配置生成] 输入必须是节点数组");
-    }
-
-    return proxies;
-}
-
-async function downloadTemplate(templateUrl) {
-    if (!templateUrl || !String(templateUrl).trim()) {
-        throw new Error(
-            "[Mihomo 配置生成] 请先填写文件顶部的 TEMPLATE_URL"
-        );
-    }
-
-    const url = String(templateUrl).trim();
-
-    if (
-        typeof $substore !== "undefined" &&
-        $substore &&
-        $substore.http &&
-        typeof $substore.http.get === "function"
-    ) {
-        const response = await $substore.http.get({
-            url: url,
-            timeout: 15000,
-            headers: {
-                "User-Agent": "Sub-Store Mihomo Config Generator"
-            }
-        });
-        const statusCode = Number(response && response.statusCode);
-
-        if (
-            Number.isFinite(statusCode) &&
-            (statusCode < 200 || statusCode >= 300)
-        ) {
-            throw new Error(
-                `[Mihomo 配置生成] 模板下载失败，HTTP ${statusCode}`
-            );
-        }
-
-        if (!response || response.body === undefined) {
-            throw new Error("[Mihomo 配置生成] 模板响应内容为空");
-        }
-
-        return String(response.body);
-    }
-
-    if (typeof fetch === "function") {
-        const response = await fetch(url);
-
-        if (!response.ok) {
-            throw new Error(
-                `[Mihomo 配置生成] 模板下载失败，HTTP ${response.status}`
-            );
-        }
-
-        return await response.text();
-    }
-
-    if (
-        typeof $httpClient !== "undefined" &&
-        $httpClient &&
-        typeof $httpClient.get === "function"
-    ) {
-        return await new Promise((resolve, reject) => {
-            $httpClient.get(url, (error, response, body) => {
-                if (error) {
-                    reject(
-                        new Error(
-                            `[Mihomo 配置生成] 模板下载失败：${error}`
-                        )
-                    );
-                    return;
-                }
-
-                const statusCode = Number(
-                    response && (response.status || response.statusCode)
-                );
-
-                if (
-                    Number.isFinite(statusCode) &&
-                    (statusCode < 200 || statusCode >= 300)
-                ) {
-                    reject(
-                        new Error(
-                            `[Mihomo 配置生成] 模板下载失败，HTTP ${statusCode}`
-                        )
-                    );
-                    return;
-                }
-
-                resolve(String(body || ""));
-            });
-        });
-    }
-
-    throw new Error(
-        "[Mihomo 配置生成] 当前运行环境不支持下载模板，请使用 Sub-Store 或 Node.js"
-    );
-}
-
-function regionGroupName(airportKeyword, region) {
-    return `${region.flag} ${airportKeyword}-${region.name}`;
-}
-
-function reservedGroupNames() {
-    const names = new Set([
-        PROXY_GROUP_NAME,
-        DIRECT_GROUP_NAME,
-        MANUAL_GROUP_NAME,
-        "DIRECT",
-        "REJECT",
-        "REJECT-DROP",
-        "PASS",
-        "COMPATIBLE",
-        ...SERVICE_GROUP_CONFIGS.map(item => item.name)
-    ]);
-
-    for (const airportKeyword of AIRPORT_KEYWORDS) {
-        for (const region of REGION_CONFIGS) {
-            names.add(regionGroupName(airportKeyword, region));
-        }
-    }
-
-    return names;
-}
-
-function normalizeProxies(sourceProxies) {
-    const reservedNames = reservedGroupNames();
-    const usedNodeNames = new Set();
-    const records = [];
-
-    function uniqueNodeName(baseName) {
-        let name = baseName;
-        let index = 2;
-
-        while (usedNodeNames.has(name) || reservedNames.has(name)) {
-            name = `${baseName} (${index})`;
-            index += 1;
-        }
-
-        usedNodeNames.add(name);
-        return name;
-    }
-
-    for (const sourceProxy of sourceProxies) {
-        if (
-            !sourceProxy ||
-            typeof sourceProxy !== "object" ||
-            Array.isArray(sourceProxy)
-        ) {
-            continue;
-        }
-
-        const originalName = typeof sourceProxy.name === "string"
-            ? sourceProxy.name.trim()
-            : "";
-
-        if (!originalName) {
-            continue;
-        }
-
-        const proxy = Object.assign({}, sourceProxy);
-        proxy.name = uniqueNodeName(originalName);
-
-        records.push({
-            proxy: proxy,
-            name: proxy.name,
-            airportKeyword: "",
-            region: null
-        });
-    }
-
-    return records;
-}
-
-function classifyNodes(nodeRecords) {
-    for (const record of nodeRecords) {
-        const airportMatch = findEarliestKeyword(
-            record.name,
-            AIRPORT_KEYWORDS
-        );
-
-        if (!airportMatch) {
-            continue;
-        }
-
-        const regionMatch = findEarliestKeyword(
-            record.name,
-            REGION_CONFIGS.flatMap(region => region.keywords)
-        );
-
-        if (!regionMatch) {
-            continue;
-        }
-
-        const region = REGION_CONFIGS.find(item =>
-            item.keywords.some(keyword =>
-                keyword.toLowerCase() === regionMatch.keyword.toLowerCase()
-            )
-        );
-
-        if (!region) {
-            continue;
-        }
-
-        record.airportKeyword = airportMatch.keyword;
-        record.region = region;
-    }
-}
-
-function buildRegionGroups(nodeRecords) {
-    const buckets = new Map();
-
-    for (const record of nodeRecords) {
-        if (!record.airportKeyword || !record.region) {
-            continue;
-        }
-
-        const key = `${record.airportKeyword}|${record.region.name}`;
-
-        if (!buckets.has(key)) {
-            buckets.set(key, {
-                airportKeyword: record.airportKeyword,
-                region: record.region,
-                nodeNames: []
-            });
-        }
-
-        buckets.get(key).nodeNames.push(record.name);
-    }
-
-    const groups = [];
-
-    for (const airportKeyword of AIRPORT_KEYWORDS) {
-        for (const region of REGION_CONFIGS) {
-            const bucket = buckets.get(`${airportKeyword}|${region.name}`);
-
-            if (!bucket || bucket.nodeNames.length === 0) {
+            if (!match) {
                 continue;
             }
 
-            groups.push({
-                name: regionGroupName(airportKeyword, region),
-                type: "url-test",
-                proxies: bucket.nodeNames,
-                url: TEST_URL,
-                interval: TEST_INTERVAL,
-                tolerance: TEST_TOLERANCE
+            const leadingLength = match[1] ? match[1].length : 0;
+            const index = match.index + leadingLength;
+            const candidate = {
+                keyword: keyword,
+                index: index,
+                length: String(keyword).length,
+            };
+
+            if (
+                !bestMatch ||
+                candidate.index < bestMatch.index ||
+                (candidate.index === bestMatch.index && candidate.length > bestMatch.length)
+            ) {
+                bestMatch = candidate;
+            }
+        }
+
+        return bestMatch;
+    }
+
+    function getYamlAdapter() {
+        if (
+            typeof ProxyUtils !== "undefined" &&
+            ProxyUtils &&
+            ProxyUtils.yaml &&
+            typeof ProxyUtils.yaml.safeLoad === "function"
+        ) {
+            return ProxyUtils.yaml;
+        }
+
+        if (typeof YAML !== "undefined" && YAML && typeof YAML.safeLoad === "function") {
+            return YAML;
+        }
+
+        if (typeof YAML !== "undefined" && YAML && typeof YAML.parse === "function") {
+            return {
+                safeLoad: YAML.parse.bind(YAML),
+                safeDump: typeof YAML.stringify === "function" ? YAML.stringify.bind(YAML) : null,
+            };
+        }
+
+        return null;
+    }
+
+    function parseYaml(text) {
+        const yaml = getYamlAdapter();
+
+        if (!yaml) {
+            throw new Error("[Mihomo 配置生成] 当前运行环境缺少 YAML 解析器");
+        }
+
+        return yaml.safeLoad(text);
+    }
+
+    async function downloadTemplate(templateUrl) {
+        if (!templateUrl || !String(templateUrl).trim()) {
+            throw new Error("[Mihomo 配置生成] 请先填写文件顶部的 templateUrl");
+        }
+
+        const url = String(templateUrl).trim();
+
+        if (
+            typeof $substore !== "undefined" &&
+            $substore &&
+            $substore.http &&
+            typeof $substore.http.get === "function"
+        ) {
+            const response = await $substore.http.get({
+                url: url,
+                timeout: 15000,
+                headers: {
+                    "User-Agent": "Sub-Store Mihomo Config Generator",
+                },
             });
+            const statusCode = Number(response && response.statusCode);
+
+            if (Number.isFinite(statusCode) && (statusCode < 200 || statusCode >= 300)) {
+                throw new Error(`[Mihomo 配置生成] 模板下载失败，HTTP ${statusCode}`);
+            }
+
+            if (!response || response.body === undefined) {
+                throw new Error("[Mihomo 配置生成] 模板响应内容为空");
+            }
+
+            return String(response.body);
+        }
+
+        if (typeof fetch === "function") {
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`[Mihomo 配置生成] 模板下载失败，HTTP ${response.status}`);
+            }
+
+            return await response.text();
+        }
+
+        if (
+            typeof $httpClient !== "undefined" &&
+            $httpClient &&
+            typeof $httpClient.get === "function"
+        ) {
+            return await new Promise((resolve, reject) => {
+                $httpClient.get(url, (error, response, body) => {
+                    if (error) {
+                        reject(new Error(`[Mihomo 配置生成] 模板下载失败：${error}`));
+                        return;
+                    }
+
+                    const statusCode = Number(response && (response.status || response.statusCode));
+
+                    if (Number.isFinite(statusCode) && (statusCode < 200 || statusCode >= 300)) {
+                        reject(new Error(`[Mihomo 配置生成] 模板下载失败，HTTP ${statusCode}`));
+                        return;
+                    }
+
+                    resolve(String(body || ""));
+                });
+            });
+        }
+
+        throw new Error(
+            "[Mihomo 配置生成] 当前运行环境不支持下载模板，请使用 Sub-Store 或 Node.js",
+        );
+    }
+
+    function regionGroupName(airportKeyword, region) {
+        return `${region.flag} ${airportKeyword}-${region.name}`;
+    }
+
+    function reservedGroupNames() {
+        const names = new Set([
+            proxyGroupName,
+            directGroupName,
+            manualGroupName,
+            "DIRECT",
+            "REJECT",
+            "REJECT-DROP",
+            "PASS",
+            "COMPATIBLE",
+            ...serviceGroupConfigs.map((item) => item.name),
+        ]);
+
+        for (const airportKeyword of airportKeywords) {
+            for (const region of regionConfigs) {
+                names.add(regionGroupName(airportKeyword, region));
+            }
+        }
+
+        return names;
+    }
+
+    function normalizeProxies(sourceProxies) {
+        const reservedNames = reservedGroupNames();
+        const usedNodeNames = new Set();
+        const records = [];
+
+        function uniqueNodeName(baseName) {
+            let name = baseName;
+            let index = 2;
+
+            while (usedNodeNames.has(name) || reservedNames.has(name)) {
+                name = `${baseName} (${index})`;
+                index += 1;
+            }
+
+            usedNodeNames.add(name);
+            return name;
+        }
+
+        for (const sourceProxy of sourceProxies) {
+            if (!sourceProxy || typeof sourceProxy !== "object" || Array.isArray(sourceProxy)) {
+                continue;
+            }
+
+            const originalName =
+                typeof sourceProxy.name === "string" ? sourceProxy.name.trim() : "";
+
+            if (!originalName) {
+                continue;
+            }
+
+            const proxy = Object.assign({}, sourceProxy);
+            proxy.name = uniqueNodeName(originalName);
+
+            records.push({
+                proxy: proxy,
+                name: proxy.name,
+                airportKeyword: "",
+                region: null,
+            });
+        }
+
+        return records;
+    }
+
+    function classifyNodes(nodeRecords) {
+        for (const record of nodeRecords) {
+            const airportMatch = findEarliestKeyword(record.name, airportKeywords);
+
+            if (!airportMatch) {
+                continue;
+            }
+
+            const regionMatch = findEarliestKeyword(
+                record.name,
+                regionConfigs.flatMap((region) => region.keywords),
+            );
+
+            if (!regionMatch) {
+                continue;
+            }
+
+            const region = regionConfigs.find((item) =>
+                item.keywords.some(
+                    (keyword) => keyword.toLowerCase() === regionMatch.keyword.toLowerCase(),
+                ),
+            );
+
+            if (!region) {
+                continue;
+            }
+
+            record.airportKeyword = airportMatch.keyword;
+            record.region = region;
         }
     }
 
-    return groups;
-}
+    function buildRegionGroups(nodeRecords) {
+        const buckets = new Map();
 
-function buildProxyGroups(nodeNames, regionGroups) {
-    const regionNames = regionGroups.map(group => group.name);
-    const manualTargets = nodeNames.length > 0
-        ? [...nodeNames]
-        : ["DIRECT"];
+        for (const record of nodeRecords) {
+            if (!record.airportKeyword || !record.region) {
+                continue;
+            }
 
-    const directGroup = {
-        name: DIRECT_GROUP_NAME,
-        type: "select",
-        proxies: ["DIRECT"]
-    };
+            const key = `${record.airportKeyword}|${record.region.name}`;
 
-    const manualGroup = {
-        name: MANUAL_GROUP_NAME,
-        type: "select",
-        proxies: manualTargets
-    };
+            if (!buckets.has(key)) {
+                buckets.set(key, {
+                    airportKeyword: record.airportKeyword,
+                    region: record.region,
+                    nodeNames: [],
+                });
+            }
 
-    const proxyDefault = regionNames[0] || MANUAL_GROUP_NAME;
-    const proxyGroup = {
-        name: PROXY_GROUP_NAME,
-        type: "select",
-        proxies: [
-            DIRECT_GROUP_NAME,
-            MANUAL_GROUP_NAME,
-            "REJECT",
-            ...regionNames
-        ],
-        "default-selected": proxyDefault
-    };
+            buckets.get(key).nodeNames.push(record.name);
+        }
 
-    const commonTargets = [
-        PROXY_GROUP_NAME,
-        DIRECT_GROUP_NAME,
-        MANUAL_GROUP_NAME,
-        "REJECT",
-        ...regionNames
-    ];
+        const groups = [];
 
-    const serviceGroups = SERVICE_GROUP_CONFIGS.map(item => {
-        const defaultSelected = item.defaultSelected || PROXY_GROUP_NAME;
+        for (const airportKeyword of airportKeywords) {
+            for (const region of regionConfigs) {
+                const bucket = buckets.get(`${airportKeyword}|${region.name}`);
 
-        return {
-            name: item.name,
+                if (!bucket || bucket.nodeNames.length === 0) {
+                    continue;
+                }
+
+                groups.push({
+                    name: regionGroupName(airportKeyword, region),
+                    type: "url-test",
+                    proxies: bucket.nodeNames,
+                    url: testUrl,
+                    interval: testInterval,
+                    tolerance: testTolerance,
+                });
+            }
+        }
+
+        return groups;
+    }
+
+    function buildProxyGroups(nodeNames, regionGroups) {
+        const regionNames = regionGroups.map((group) => group.name);
+        const manualTargets = nodeNames.length > 0 ? [...nodeNames] : ["DIRECT"];
+
+        const directGroup = {
+            name: directGroupName,
             type: "select",
-            proxies: [
-                defaultSelected,
-                ...commonTargets.filter(name => name !== defaultSelected)
-            ],
-            "default-selected": defaultSelected
+            proxies: ["DIRECT"],
         };
-    });
 
-    return [
-        proxyGroup,
-        directGroup,
-        manualGroup,
-        ...regionGroups,
-        ...serviceGroups
-    ];
-}
+        const manualGroup = {
+            name: manualGroupName,
+            type: "select",
+            proxies: manualTargets,
+        };
 
-async function loadTemplateConfig() {
-    const templateText = await downloadTemplate(TEMPLATE_URL);
-    return parseYaml(templateText);
-}
+        const proxyDefault = regionNames[0] || manualGroupName;
+        const proxyGroup = {
+            name: proxyGroupName,
+            type: "select",
+            proxies: [directGroupName, manualGroupName, "REJECT", ...regionNames],
+            "default-selected": proxyDefault,
+        };
 
-// 脚本执行入口
-async function main(proxies) {
-    const sourceProxies = validateProxies(proxies);
-    const templateConfig = await loadTemplateConfig();
+        const commonTargets = [
+            proxyGroupName,
+            directGroupName,
+            manualGroupName,
+            "REJECT",
+            ...regionNames,
+        ];
 
-    if (
-        !templateConfig ||
-        typeof templateConfig !== "object" ||
-        Array.isArray(templateConfig)
-    ) {
+        const serviceGroups = serviceGroupConfigs.map((item) => {
+            const defaultSelected = item.defaultSelected || proxyGroupName;
+
+            return {
+                name: item.name,
+                type: "select",
+                proxies: [
+                    defaultSelected,
+                    ...commonTargets.filter((name) => name !== defaultSelected),
+                ],
+                "default-selected": defaultSelected,
+            };
+        });
+
+        return [proxyGroup, directGroup, manualGroup, ...regionGroups, ...serviceGroups];
+    }
+
+    const sourceProxies = Array.isArray(config)
+        ? config
+        : config && typeof config === "object" && Array.isArray(config.proxies)
+            ? config.proxies
+            : [];
+    const templateText = await downloadTemplate(templateUrl);
+    const templateConfig = parseYaml(templateText);
+
+    if (!templateConfig || typeof templateConfig !== "object" || Array.isArray(templateConfig)) {
         throw new Error("[Mihomo 配置生成] 下载的模板不是有效的 YAML 对象");
     }
 
     const nodeRecords = normalizeProxies(sourceProxies);
     classifyNodes(nodeRecords);
 
-    const normalizedProxies = nodeRecords.map(record => record.proxy);
-    const nodeNames = nodeRecords.map(record => record.name);
+    const normalizedProxies = nodeRecords.map((record) => record.proxy);
+    const nodeNames = nodeRecords.map((record) => record.name);
     const regionGroups = buildRegionGroups(nodeRecords);
     const proxyGroups = buildProxyGroups(nodeNames, regionGroups);
 
-    const config = Object.assign({}, templateConfig);
-    config.proxies = normalizedProxies;
-    config["proxy-groups"] = proxyGroups;
-    config.rules = [...RULES];
+    const generatedConfig = Object.assign({}, templateConfig);
+    generatedConfig.proxies = normalizedProxies;
+    generatedConfig["proxy-groups"] = proxyGroups;
+    generatedConfig.rules = [...rules];
 
-    return dumpYaml(config);
+    return generatedConfig;
 }
 
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
-        main: main
+        main: main,
     };
 }
