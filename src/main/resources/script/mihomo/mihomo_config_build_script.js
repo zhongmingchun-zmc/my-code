@@ -704,6 +704,7 @@ async function loadTemplateConfig() {
     return parseYaml(templateText);
 }
 
+// 脚本执行入口
 async function main(proxies) {
     const sourceProxies = validateProxies(proxies);
     const templateConfig = await loadTemplateConfig();
