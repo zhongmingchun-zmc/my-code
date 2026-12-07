@@ -15,7 +15,9 @@ function main(config) {
     const INTERNAL_SUFFIXES = [
         "corp.kuaishou.com",
         "kwaitalk.com",
-        "qingque.cn"
+        "qingque.cn",
+        "gifshow.com",
+        "prt.kuaishou.com"
     ];
 
     // 公司内网 DNS，如需备用 DNS 可加 "172.22.233.199"
@@ -25,6 +27,8 @@ function main(config) {
         "DOMAIN-SUFFIX,corp.kuaishou.com,DIRECT",
         "DOMAIN-SUFFIX,kwaitalk.com,DIRECT",
         "DOMAIN-SUFFIX,qingque.cn,DIRECT",
+        "DOMAIN-SUFFIX,gifshow.com,DIRECT",
+        "DOMAIN-SUFFIX,prt.kuaishou.com,DIRECT",
         "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
         "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve"
     ];
