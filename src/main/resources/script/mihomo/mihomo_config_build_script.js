@@ -32,6 +32,18 @@ function operator(input) {
     const testInterval = 300;
     const testTolerance = 50;
 
+    // fake-ip-filter 追加项：这些域名不下发 fake-ip，直接走真实 DNS
+    // mihomo 域名通配：`*` 只匹配一级域名，`.foo.com` 匹配多级但不含自身，`+.foo.com` 等价 DOMAIN-SUFFIX
+    const extraFakeIpFilters = [
+        "ena.net.playstation.net",
+        "+.stun.playstation.net",
+        "*.msftncsi.com",
+        "*.msftconnecttest.com",
+        // ^stun\..*\.playstation\.net$ 的等价写法：* 无法表达任意层级，这里覆盖一到两级
+        "stun.*.playstation.net",
+        "stun.*.*.playstation.net",
+    ];
+
     const proxyGroupName = "🚀 Proxy";
     const directGroupName = "➡️直连";
     const manualSelectGroupName = "🎛️ 手动选择";
@@ -584,6 +596,41 @@ function operator(input) {
         return [proxyGroup, directGroup, manualGroup, ...regionGroups, ...serviceGroups];
     }
 
+    /**
+     * 追加 fake-ip-filter 域名，保留模板已有项并去重
+     * 仅处理 blacklist / whitelist 模式；rule 模式下 fake-ip-filter 是路由规则，不能混入域名
+     * @param {Object} config 生成中的配置
+     * @param {string[]} extraFilters 需要追加的域名
+     * @returns {void}
+     */
+    function appendFakeIpFilters(config, extraFilters) {
+        const dns = config && config.dns;
+
+        if (!dns || typeof dns !== "object" || Array.isArray(dns)) {
+            return;
+        }
+
+        const filterMode = String(dns["fake-ip-filter-mode"] || "blacklist").trim().toLowerCase();
+
+        if (filterMode === "rule") {
+            return;
+        }
+
+        const filters = Array.isArray(dns["fake-ip-filter"]) ? dns["fake-ip-filter"] : [];
+
+        for (const filter of extraFilters) {
+            const normalized = typeof filter === "string" ? filter.trim() : "";
+
+            if (!normalized || filters.includes(normalized)) {
+                continue;
+            }
+
+            filters.push(normalized);
+        }
+
+        dns["fake-ip-filter"] = filters;
+    }
+
     const fileContainer =
         input && typeof input === "object" && !Array.isArray(input) && typeof input.$content === "string"
             ? input
@@ -614,6 +661,7 @@ function operator(input) {
         generatedConfig.proxies = normalizedProxies;
         generatedConfig["proxy-groups"] = proxyGroups;
         generatedConfig.rules = [...rules];
+        appendFakeIpFilters(generatedConfig, extraFakeIpFilters);
 
         if (fileContainer) {
             fileContainer.$content = dumpYaml(generatedConfig);
