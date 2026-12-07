@@ -7,85 +7,25 @@
  * 输出：完整 Mihomo 配置 YAML
  */
 function operator(input) {
-    // =================================================
-    // 1. 可调参数
-    // =================================================
-    const templateUrls = [
-        "https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml",
-    ];
 
-    // 机场名称关键词。节点名称中命中这些关键词后，才会归入该机场的地区组。
+    // 下载mihomo配置模板
+    const templateUrls = ["https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml",];
+
+    // 机场名称关键词
     const airportKeywords = ["良心云", "老狗"];
 
-    // 地区关键词。可按订阅中的实际节点命名继续增删。
+    // 地区关键词
     const regionConfigs = [
-        {
-            name: "香港",
-            flag: "🇭🇰",
-            keywords: ["香港", "HK", "Hong Kong"],
-        },
-        {
-            name: "日本",
-            flag: "🇯🇵",
-            keywords: ["日本", "JP", "Japan", "Tokyo", "东京", "東京"],
-        },
-        {
-            name: "韩国",
-            flag: "🇰🇷",
-            keywords: ["韩国", "韓國", "KR", "Korea", "South Korea", "Seoul", "首尔", "首爾"],
-        },
-        {
-            name: "新加坡",
-            flag: "🇸🇬",
-            keywords: ["新加坡", "SG", "Singapore"],
-        },
-        {
-            name: "菲律宾",
-            flag: "🇵🇭",
-            keywords: ["菲律宾", "菲律賓", "Philippines", "Manila", "马尼拉", "馬尼拉"],
-        },
-        {
-            name: "台湾",
-            flag: "🇹🇼",
-            keywords: ["台湾", "台灣", "TW", "Taiwan"],
-        },
-        {
-            name: "美国",
-            flag: "🇺🇸",
-            keywords: ["美国", "美國", "US", "United States", "America"],
-        },
-        {
-            name: "加拿大",
-            flag: "🇨🇦",
-            keywords: ["加拿大", "CA", "Canada", "Toronto", "Vancouver", "多伦多", "温哥华", "溫哥華",
-            ],
-        },
-        {
-            name: "英国",
-            flag: "🇬🇧",
-            keywords: ["英国", "英國", "UK", "United Kingdom", "London", "伦敦", "倫敦"],
-        },
-        {
-            name: "荷兰",
-            flag: "🇳🇱",
-            keywords: ["荷兰", "荷蘭", "NL", "Netherlands", "Holland", "Amsterdam", "阿姆斯特丹"],
-        },
-        {
-            name: "德国",
-            flag: "🇩🇪",
-            keywords: ["德国", "德國", "DE", "Germany", "German", "Frankfurt", "法兰克福", "法蘭克福",
-            ],
-        },
-        {
-            name: "澳大利亚",
-            flag: "🇦🇺",
-            keywords: ["澳大利亚", "澳洲", "AU", "Australia", "Sydney", "悉尼", "雪梨"],
-        },
-        {
-            name: "土耳其",
-            flag: "🇹🇷",
-            keywords: ["土耳其", "TR", "Turkey", "Türkiye", "Istanbul", "伊斯坦布尔", "伊斯坦堡"],
-        },
+        {flag: "🇭🇰", name: "香港", keywords: ["香港", "HK"]},
+        {flag: "🇯🇵", name: "日本", keywords: ["日本", "JP", "Japan", "Tokyo", "东京"]},
+        {flag: "🇸🇬", name: "新加坡", keywords: ["新加坡", "SG", "Singapore"]},
+        {flag: "🇺🇸", name: "美国", keywords: ["美国", "US", "United States", "America"]},
+        {flag: "🇹🇼", name: "台湾", keywords: ["台湾", "TW", "Taiwan"]},
+        {flag: "🇰🇷", name: "韩国", keywords: ["韩国", "KR", "Korea", "首尔"]},
+        {flag: "🇬🇧", name: "英国", keywords: ["英国", "UK", "United Kingdom", "London", "伦敦",]},
+        {flag: "🇨🇦", name: "加拿大", keywords: ["加拿大", "CA", "Canada", "Toronto", "Vancouver", "多伦多", "温哥华"]},
+        {flag: "🇳🇱", name: "荷兰", keywords: ["荷兰", "NL", "Netherlands", "Holland", "Amsterdam", "阿姆斯特丹"]},
+        {flag: "🇵🇭", name: "菲律宾", keywords: ["菲律宾", "Philippines", "Manila", "马尼拉"]},
     ];
 
     const testUrl = "https://www.gstatic.com/generate_204";
@@ -94,7 +34,7 @@ function operator(input) {
 
     const proxyGroupName = "🚀 Proxy";
     const directGroupName = "➡️直连";
-    const manualGroupName = "🎛️ 手动选择";
+    const manualSelectGroupName = "🎛️ 手动选择";
 
     const serviceGroupConfigs = [
         {name: "🤖 AI", defaultSelected: proxyGroupName},
@@ -456,7 +396,7 @@ function operator(input) {
         const names = new Set([
             proxyGroupName,
             directGroupName,
-            manualGroupName,
+            manualSelectGroupName,
             "DIRECT",
             "REJECT",
             "REJECT-DROP",
@@ -606,23 +546,23 @@ function operator(input) {
         };
 
         const manualGroup = {
-            name: manualGroupName,
+            name: manualSelectGroupName,
             type: "select",
             proxies: manualTargets,
         };
 
-        const proxyDefault = regionNames[0] || manualGroupName;
+        const proxyDefault = regionNames[0] || manualSelectGroupName;
         const proxyGroup = {
             name: proxyGroupName,
             type: "select",
-            proxies: [directGroupName, manualGroupName, "REJECT", ...regionNames],
+            proxies: [directGroupName, manualSelectGroupName, "REJECT", ...regionNames],
             "default-selected": proxyDefault,
         };
 
         const commonTargets = [
             proxyGroupName,
             directGroupName,
-            manualGroupName,
+            manualSelectGroupName,
             "REJECT",
             ...regionNames,
         ];
