@@ -8,11 +8,16 @@
  */
 function operator(input) {
     // =================================================
-    // 1. 可调参数
+    // 1. Mihomo配置模板下载链接
     // =================================================
     const templateUrls = [
         "https://raw.githubusercontent.com/zhongmingchun-zmc/my-code/refs/heads/main/src/main/resources/template/mihomo_common_config_template.yaml",
     ];
+
+    // DNS
+    // fake-ip-filter 追加列表, 以及追加顺序(前插法, 尾插法)
+
+    // nameserver-policy 追加列表, 以及追加顺序(前插法, 尾插法)
 
     // 机场名称关键词及可选等级筛选。节点在机场下再按等级分组。
     const airportConfigs = [
