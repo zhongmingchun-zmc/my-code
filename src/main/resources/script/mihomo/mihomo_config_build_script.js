@@ -1,14 +1,14 @@
 /**
  * Mihomo 配置生成脚本
  *
- * 入口接收以下任意一种输入：
- * 1. Mihomo proxies 数组
- * 2. { proxies: [...] } 配置对象
- * 3. 包含 proxies 的 YAML 字符串
+ * 唯一入口：
+ *     const yaml = await main(proxies);
  *
- * 脚本会下载 GitHub Raw 模板，使用输入节点覆盖 proxies，并重建
- * proxy-groups 与 rules。Sub-Store 脚本操作可直接调用 main(config)，
- * 本文件也导出 main，方便在 Node.js 中测试。
+ * 输入：Mihomo 节点数组
+ * 输出：完整的 Mihomo 配置 YAML 字符串
+ *
+ * 函数会下载 GitHub Raw 模板，使用输入节点覆盖 proxies，并重建
+ * proxy-groups 与 rules。
  */
 
 // 填入 GitHub Raw 文件链接，例如：
@@ -368,29 +368,24 @@ function parseYaml(text) {
     return yaml.safeLoad(text);
 }
 
-function normalizeInputProxies(input) {
-    let value = input;
+function dumpYaml(config) {
+    const yaml = getYamlAdapter();
 
-    if (typeof value === "string") {
-        value = parseYaml(value);
+    if (!yaml || typeof yaml.safeDump !== "function") {
+        throw new Error(
+            "[Mihomo 配置生成] 当前运行环境缺少 YAML 输出器"
+        );
     }
 
-    if (Array.isArray(value)) {
-        return value;
+    return yaml.safeDump(config);
+}
+
+function validateProxies(proxies) {
+    if (!Array.isArray(proxies)) {
+        throw new Error("[Mihomo 配置生成] 输入必须是节点数组");
     }
 
-    if (
-        value &&
-        typeof value === "object" &&
-        Array.isArray(value.proxies)
-    ) {
-        return value.proxies;
-    }
-
-    throw new Error(
-        "[Mihomo 配置生成] 输入必须是 proxies 数组、" +
-        "包含 proxies 数组的对象，或对应的 YAML 字符串"
-    );
+    return proxies;
 }
 
 async function downloadTemplate(templateUrl) {
@@ -704,28 +699,14 @@ function buildProxyGroups(nodeNames, regionGroups) {
     ];
 }
 
-async function loadTemplateConfig(options) {
-    if (
-        options.template &&
-        typeof options.template === "object" &&
-        !Array.isArray(options.template)
-    ) {
-        return Object.assign({}, options.template);
-    }
-
-    if (typeof options.templateText === "string") {
-        return parseYaml(options.templateText);
-    }
-
-    const templateUrl = options.templateUrl || TEMPLATE_URL;
-    const templateText = await downloadTemplate(templateUrl);
+async function loadTemplateConfig() {
+    const templateText = await downloadTemplate(TEMPLATE_URL);
     return parseYaml(templateText);
 }
 
-async function main(input, options) {
-    const settings = options || {};
-    const sourceProxies = normalizeInputProxies(input);
-    const templateConfig = await loadTemplateConfig(settings);
+async function main(proxies) {
+    const sourceProxies = validateProxies(proxies);
+    const templateConfig = await loadTemplateConfig();
 
     if (
         !templateConfig ||
@@ -738,23 +719,21 @@ async function main(input, options) {
     const nodeRecords = normalizeProxies(sourceProxies);
     classifyNodes(nodeRecords);
 
-    const proxies = nodeRecords.map(record => record.proxy);
+    const normalizedProxies = nodeRecords.map(record => record.proxy);
     const nodeNames = nodeRecords.map(record => record.name);
     const regionGroups = buildRegionGroups(nodeRecords);
     const proxyGroups = buildProxyGroups(nodeNames, regionGroups);
 
     const config = Object.assign({}, templateConfig);
-    config.proxies = proxies;
+    config.proxies = normalizedProxies;
     config["proxy-groups"] = proxyGroups;
     config.rules = [...RULES];
 
-    return config;
+    return dumpYaml(config);
 }
 
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
-        main: main,
-        RULES: RULES,
-        SERVICE_GROUP_CONFIGS: SERVICE_GROUP_CONFIGS
+        main: main
     };
 }
