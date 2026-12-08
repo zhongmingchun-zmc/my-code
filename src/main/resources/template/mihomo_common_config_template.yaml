@@ -10,52 +10,45 @@ ipv6: true
 dns:
   enable: true
   ipv6: true
+  use-hosts: true
+  # DNS 遵循规则
   respect-rules: true
+  # 用于解析域名类型的 DNS 服务器
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
+  # 用于解析节点的域名的服务器
   proxy-server-nameserver:
     - 223.5.5.5
     - 119.29.29.29
+  # 全局默认的 DNS 服务器
   nameserver:
     - https://dns.google/dns-query
     - https://cloudflare-dns.com/dns-query
+  # 指定域名使用指定的 DNS 服务器
   nameserver-policy:
-    +.corp.kuaishou.com:
-      - 172.22.235.199
-    +.prt.kuaishou.com:
-      - 172.22.235.199
-    +.staging.kuaishou.com:
-      - 172.22.235.199
-    +.kwaitalk.com:
-      - 172.22.235.199
-    +.gifshow.com:
-      - 172.22.235.199
-    +.qingque.cn:
-      - 172.22.235.199
     geosite:cn:
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
+  # DNS 模式为 fake-ip
   enhanced-mode: fake-ip
+  # fake-ip 范围
+  fake-ip-range: 198.18.0.1/16
+  # fake-ip 过滤用黑名单模式
   fake-ip-filter-mode: blacklist
+  # 指定域名不走 fake-ip, 解析为真实 IP
   fake-ip-filter:
-    - +.corp.kuaishou.com
-    - +.prt.kuaishou.com
-    - +.staging.kuaishou.com
-    - +.kwaitalk.com
-    - +.gifshow.com
-    - +.qingque.cn
-    - ena.net.playstation.net
-    - +.stun.playstation.net
-    - stun.*.playstation.net
-    - stun.*.*.playstation.net
-    - +.msftncsi.com
-    - +.msftconnecttest.com
     - geosite:cn
 
 proxies:
-  -{}
+  - { name: 示例节点, type: vless, server: xxx.xxx.com, port: 443, uuid: 09584b5b-9e6b-46df-ab19-0d1b91b0b3f1, udp: true, tls: true, skip-cert-verify: false, flow: '', client-fingerprint: safari, servername: xxx.xxx.com, network: ws, ws-opts: { path: /xxx/xx/x, headers: { Host: xxx.xxx.com } } }
+
+proxy-groups:
+  - { name: 手动选择, type: select, proxies: [ 自动选择, 故障转移, 示例节点 ] }
+  - { name: 自动选择, type: url-test, url: 'https://www.gstatic.com/generate_204', interval: 86400, proxies: [ 示例节点 ] }
+  - { name: 故障转移, type: fallback, url: 'https://www.gstatic.com/generate_204', interval: 7200,  proxies: [ 示例节点 ] }
 
 rules:
-  - GEOSITE,cn,DIRECT,
+  - GEOSITE,cn,DIRECT
   - GEOIP,CN,DIRECT,no-resolve
+  - MATCH,手动选择
