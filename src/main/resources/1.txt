@@ -1,0 +1,213 @@
+你是一个精通Clash客户端和Mihoro配置的开发者, 你需要编写一个脚本, 用于在Substore中覆写Mihomo配置。
+脚本的原始输入一个yaml的配置文件, 内容如下:
+
+mixed-port: 7890
+allow-lan: false
+bind-address: "*"
+mode: rule
+log-level: info
+external-controller: 127.0.0.1:9090
+unified-delay: true
+tcp-concurrent: true
+ipv6: true
+dns:
+  enable: true
+  ipv6: true
+  use-hosts: true
+  respect-rules: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter-mode: blacklist
+  # 指定域名不使用 fake-ip
+  fake-ip-filter:
+    - geosite:cn
+
+  # 用于解析 DNS 的域名
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  # 全局默认 DNS
+  nameserver:
+    - https://dns.google/dns-query
+    - https://cloudflare-dns.com/dns-query
+  # 用于解析节点的域名的服务器
+  proxy-server-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  # 指定域名使用指定的 DNS
+  nameserver-policy:
+    geosite:cn:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+
+proxies:
+  - { name: 示例节点, type: vless, server: xxx.xxx.com, port: 443, uuid: 09584b5b-9e6b-46df-ab19-0d1b91b0b3f1, udp: true, tls: true, skip-cert-verify: false, flow: '', client-fingerprint: safari, servername: xxx.xxx.com, network: ws, ws-opts: { path: /xxx/xx/x, headers: { Host: xxx.xxx.com } } }
+
+proxy-groups:
+  - { name: 手动选择, type: select, proxies: [ 自动选择, 故障转移, 示例节点 ] }
+  - { name: 自动选择, type: url-test, url: 'https://www.gstatic.com/generate_204', interval: 86400, proxies: [ 示例节点 ] }
+  - { name: 故障转移, type: fallback, url: 'https://www.gstatic.com/generate_204', interval: 7200,  proxies: [ 示例节点 ] }
+
+rules:
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
+  - MATCH,手动选择
+
+下面是脚本的逻辑:
+
+1、第一步:
+按照"机场关键词"和"地区关键字"的顺序, 构建地区节点组, 例如定义一个机场名称关键词列表: ["良心云", "龙猫云"], 定义一个地区关键词列表: 【flag: "🇭🇰", name: "香港", keywords: ["香港", "HK", "Hong Kong"]}, 然后构建对应的地区节点组, 例如: "🇭🇰良心云-香港" 这个组包含原始输入配置的proxies中存在'良心云"and"香港"的节点,  构建出来的就是这样的:
+  - { name: 🇭🇰良心云-香港, type: url-test, url: 'https://www.gstatic.com/generate_204', interval: 86400, proxies: [ 🇭🇰良心云|香港 01, 🇭🇰良心云|香港 02 ] }
+  - { name: 🇭🇰龙猫云-香港, type: url-test, url: 'https://www.gstatic.com/generate_204', interval: 86400, proxies: [ 🇭🇰龙猫云|香港 01, 🇭🇰龙猫云|香港 02 ] },
+切记最终输出的proxy-groups中每个元素必须单行展示
+
+2、第二步: 继续构建分流策略组和节点组, 分流策略组的类型全为select, 有这些: 🤖 AI, ▶️ YouTube, 🎵 TikTok, 🎬 Netflix, 🔎 Google, 🅾️ Oracle, 🐙 GitHub, 🍎 Apple CN, 🍎 Apple APNs, 🍎 Apple, 💻 Microsoft, ✈️ Telegram, 🐦 Twitter/X, 📘 Meta, 🎮 Steam CN, 🎮 Steam, 🛍️ Ubisoft Store, 🎮 Ubisoft, 🕹️ PlayStation CN, 🕹️ PlayStation, ⏱️ SpeedTest,  🛰️ DNS & IP Test, ☁️ CDN, 🌐 Foreign, 🇨🇳 CN, 🏁 Final；
+然后:
+①构建主入口组: "🚀 Proxy", 类型 select, 包含 [➡️直连, 🎛️ 手动选择, REJECT, 所有地区节点组]
+②构建直连组: "➡️ 直连", 类型 url-test, url: 'https://www.baidu.com', interval: 86400, proxies: [ DIRECT ]
+③构建手动选择组: "🎛️ 手动选择", 类型 select, 包含原始输入的所有节点, 直接从原始输入的配置中取proxies
+④填充分流策略组的成员: 填充固定的公共组成员格式: 🚀 Proxy, ➡️直连, 🎛️ 手动选择, REJECT, 所有地区节点组, 填充结果案例:
+    - { name: 🤖 AI, type: select, proxies: [ 🚀 Proxy, ➡️直连, 🎛️ 手动选择, REJECT, 🇭🇰良心云-香港, 🇯🇵良心云-日本, 🇸🇬良心云-新加坡, 🇹🇼良心云-台湾, 🇺🇸良心云-美国, 🇬🇧良心云-英国, '🇭🇰龙猫云-[优选]香港', '🇯🇵龙猫云-[精品]日本', '🇯🇵龙猫云-[优选]日本', '🇸🇬龙猫云-[优选]新加坡', '🇹🇼龙猫云-[优选]台湾', '🇺🇸龙猫云-[精品]美国', '🇺🇸龙猫云-[精品][住宅]美国', '🇺🇸龙猫云-[经济]美国', '🇺🇸龙猫云-[经济][住宅]美国', '🇨🇦龙猫云-[精品]加拿大', '🇳🇱龙猫云-[精品]荷兰', '🇵🇭龙猫云-[优选]菲律宾' ], default-selected: 🚀 Proxy }
+切记最终输出的proxy-groups中每个元素必须单行展示
+⑤设置策略组的默认选择成员:
+""🚀 Proxy"默认选择"🎛️ 手动选择",
+[🍎 Apple CN", 🎮 Steam CN, 🎮 Ubisoft, 🕹️ PlayStation CN, ⏱️ SpeedTest, 🇨🇳 CN, 🏁 Final]这些默认选择的成员是"➡️ 直连"
+
+3.构建分流规则: 直接把这些规则硬编码到脚本中, 然后替换原始输入的rules部分:
+GEOSITE,private,DIRECT
+GEOIP,private,DIRECT,no-resolve
+
+GEOSITE,category-ai-!cn,🤖 AI
+
+GEOSITE,youtube,▶️ YouTube
+
+GEOSITE,tiktok,🎵 TikTok
+
+GEOSITE,netflix,🎬 Netflix
+GEOIP,netflix,🎬 Netflix,no-resolve
+
+GEOSITE,google,🔎 Google
+GEOIP,google,🔎 Google,no-resolve
+
+GEOSITE,oracle,🅾️ Oracle
+
+GEOSITE,github,🐙 GitHub
+
+DOMAIN-SUFFIX,push.apple.com,🍎 Apple APNs
+DOMAIN-SUFFIX,push-apple.com,🍎 Apple APNs
+DOMAIN-SUFFIX,courier-push-apple.com,🍎 Apple APNs
+DOMAIN-SUFFIX,courier-push-apple.com.akadns.net,🍎 Apple APNs
+
+DOMAIN-SUFFIX,apple.com.cn,🍎 Apple CN
+DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple CN
+DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple CN
+DOMAIN-SUFFIX,icloud-content.com.cn,🍎 Apple CN
+DOMAIN-SUFFIX,icloud.net.cn,🍎 Apple CN
+DOMAIN-SUFFIX,time.apple.com,🍎 Apple CN
+DOMAIN-SUFFIX,time-macos.apple.com,🍎 Apple CN
+DOMAIN-KEYWORD,iosapps,🍎 Apple CN
+
+DOMAIN-KEYWORD,apple,🍎 Apple
+
+GEOSITE,microsoft,💻 Microsoft
+
+GEOSITE,telegram,✈️ Telegram
+GEOIP,telegram,✈️ Telegram,no-resolve
+IP-CIDR,91.105.192.0/23,✈️ Telegram,no-resolve
+IP-CIDR,91.108.4.0/22,✈️ Telegram,no-resolve
+IP-CIDR,91.108.8.0/22,✈️ Telegram,no-resolve
+IP-CIDR,91.108.12.0/22,✈️ Telegram,no-resolve
+IP-CIDR,91.108.16.0/22,✈️ Telegram,no-resolve
+IP-CIDR,91.108.20.0/22,✈️ Telegram,no-resolve
+IP-CIDR,91.108.56.0/22,✈️ Telegram,no-resolve
+IP-CIDR,149.154.160.0/20,✈️ Telegram,no-resolve
+IP-CIDR,185.76.151.0/24,✈️ Telegram,no-resolve
+IP-CIDR6,2001:67c:4e8::/48,✈️ Telegram,no-resolve
+IP-CIDR6,2001:b28:f23c::/48,✈️ Telegram,no-resolve
+IP-CIDR6,2001:b28:f23d::/48,✈️ Telegram,no-resolve
+IP-CIDR6,2001:b28:f23f::/48,✈️ Telegram,no-resolve
+IP-CIDR6,2a0a:f280::/32,✈️ Telegram,no-resolve
+
+GEOSITE,twitter,🐦 Twitter/X
+GEOIP,twitter,🐦 Twitter/X,no-resolve
+
+GEOSITE,meta,📘 Meta
+GEOIP,facebook,📘 Meta,no-resolve
+
+DOMAIN,steamcdn-a.akamaihd.net,🎮 Steam CN
+DOMAIN-SUFFIX,steamcontent.com,🎮 Steam CN
+DOMAIN-SUFFIX,steamserver.net,🎮 Steam CN
+DOMAIN-SUFFIX,oss-accelerate.aliyuncs.com,🎮 Steam CN
+
+DOMAIN-KEYWORD,steam,🎮 Steam
+
+DOMAIN,store.ubi.com,🛍️ Ubisoft Store
+DOMAIN,store.ubisoft.com,🛍️ Ubisoft Store
+DOMAIN,store-sessions.ecom.ubi.com,🛍️ Ubisoft Store
+DOMAIN-KEYWORD,uplay-savegames,🛍️ Ubisoft Store
+
+DOMAIN-KEYWORD,ubi,🎮 Ubisoft
+DOMAIN-KEYWORD,ubisoft,🎮 Ubisoft
+
+DOMAIN,ena.net.playstation.net,🕹️ PlayStation CN
+DOMAIN-SUFFIX,stun.playstation.net,🕹️ PlayStation CN
+
+DOMAIN-KEYWORD,playstation,🕹️ PlayStation
+
+GEOSITE,speedtest,⏱️ SpeedTest
+DOMAIN-KEYWORD,speedtest,⏱️ SpeedTest
+
+DOMAIN-SUFFIX,browserleaks.com,🛰️ DNS & IP Test
+DOMAIN-SUFFIX,browserleaks.org,🛰️ DNS & IP Test
+DOMAIN-KEYWORD,browserleaks,🛰️ DNS & IP Test
+DOMAIN-SUFFIX,dnsleaktest.com,🛰️ DNS & IP Test
+DOMAIN-SUFFIX,dnsleak.com,🛰️ DNS & IP Test
+
+DOMAIN-SUFFIX,ipleak.net,🛰️ DNS & IP Test
+DOMAIN-SUFFIX,whoer.net,🛰️ DNS & IP Test
+DOMAIN-SUFFIX,dnscheck.tools,🛰️ DNS & IP Test
+DOMAIN-SUFFIX,ip.sb,🛰️ DNS & IP Test
+DOMAIN-SUFFIX,ipwho.is,🛰️ DNS & IP Test
+DOMAIN-SUFFIX,ipapi.is,🛰️ DNS & IP Test
+
+DOMAIN-SUFFIX,akamai.net,☁️ CDN
+DOMAIN-SUFFIX,akamaihd.net,☁️ CDN
+DOMAIN-SUFFIX,akamaized.net,☁️ CDN
+DOMAIN-SUFFIX,akamaiedge.net,☁️ CDN
+DOMAIN-SUFFIX,edgekey.net,☁️ CDN
+DOMAIN-SUFFIX,edgesuite.net,☁️ CDN
+DOMAIN-SUFFIX,cloudflare.com,☁️ CDN
+DOMAIN-SUFFIX,cloudflare.net,☁️ CDN
+DOMAIN-SUFFIX,cloudfront.net,☁️ CDN
+DOMAIN-SUFFIX,fastly.net,☁️ CDN
+DOMAIN-SUFFIX,fastlylb.net,☁️ CDN
+DOMAIN-SUFFIX,jsdelivr.net,☁️ CDN
+DOMAIN-SUFFIX,unpkg.com,☁️ CDN
+DOMAIN-SUFFIX,bunnycdn.com,☁️ CDN
+DOMAIN-SUFFIX,bunny.net,☁️ CDN
+DOMAIN-SUFFIX,b-cdn.net,☁️ CDN
+DOMAIN-SUFFIX,azureedge.net,☁️ CDN
+DOMAIN-SUFFIX,msecnd.net,☁️ CDN
+DOMAIN-SUFFIX,cloudinary.com,☁️ CDN
+DOMAIN-SUFFIX,imgix.net,☁️ CDN
+DOMAIN-SUFFIX,kxcdn.com,☁️ CDN
+DOMAIN-SUFFIX,stackpathdns.com,☁️ CDN
+DOMAIN-SUFFIX,stackpathcdn.com,☁️ CDN
+DOMAIN-SUFFIX,bootstrapcdn.com,☁️ CDN
+DOMAIN-SUFFIX,incapsula.com,☁️ CDN
+DOMAIN-SUFFIX,impervadns.net,☁️ CDN
+DOMAIN-SUFFIX,sucuri.net,☁️ CDN
+DOMAIN-SUFFIX,netlify.app,☁️ CDN
+DOMAIN-SUFFIX,netlify.com,☁️ CDN
+DOMAIN-SUFFIX,vercel.app,☁️ CDN
+DOMAIN-SUFFIX,vercel.com,☁️ CDN
+DOMAIN-SUFFIX,now.sh,☁️ CDN
+DOMAIN-SUFFIX,cdn77.org,☁️ CDN
+DOMAIN-SUFFIX,hwcdn.net,☁️ CDN
+
+GEOSITE,geolocation-!cn,🌐 Foreign
+
+GEOSITE,cn,🇨🇳 CN
+GEOIP,CN,🇨🇳 CN,no-resolve
+
+MATCH,🏁 Final
