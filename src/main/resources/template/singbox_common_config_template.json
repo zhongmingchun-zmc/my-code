@@ -1,0 +1,224 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 7890
+    }
+  ],
+  "dns": {
+    "servers": [
+      {
+        "type": "local",
+        "tag": "dns-local"
+      },
+      {
+        "type": "udp",
+        "tag": "dns-bootstrap",
+        "server": "223.5.5.5"
+      },
+      {
+        "type": "udp",
+        "tag": "dns-kuaishou-intranet",
+        "server": "172.22.235.199",
+        "detour": "DIRECT"
+      },
+      {
+        "type": "https",
+        "tag": "dns-cn",
+        "server": "dns.alidns.com",
+        "path": "/dns-query",
+        "detour": "DIRECT",
+        "domain_resolver": {
+          "server": "dns-bootstrap"
+        }
+      },
+      {
+        "type": "https",
+        "tag": "dns-google",
+        "server": "dns.google",
+        "path": "/dns-query",
+        "detour": "🚀 Proxy",
+        "domain_resolver": {
+          "server": "dns-bootstrap"
+        }
+      },
+      {
+        "type": "fakeip",
+        "tag": "dns-fakeip",
+        "inet4_range": "198.18.0.0/15",
+        "inet6_range": "2001:2::/48"
+      }
+    ],
+    "rules": [
+      {
+        "domain_suffix": [
+          ".corp.kuaishou.com",
+          ".prt.kuaishou.com",
+          ".staging.kuaishou.com",
+          ".kwaitalk.com",
+          ".gifshow.com",
+          ".qingque.cn"
+        ],
+        "action": "route",
+        "server": "dns-kuaishou-intranet"
+      },
+      {
+        "domain": [
+          "localhost"
+        ],
+        "action": "route",
+        "server": "dns-local"
+      },
+      {
+        "domain": [
+          "ena.net.playstation.net"
+        ],
+        "action": "route",
+        "server": "dns-google"
+      },
+      {
+        "domain_suffix": [
+          "stun.playstation.net"
+        ],
+        "action": "route",
+        "server": "dns-google"
+      },
+      {
+        "domain_regex": [
+          "^stun\\..*\\.playstation\\.net$"
+        ],
+        "action": "route",
+        "server": "dns-google"
+      },
+      {
+        "domain_suffix": [
+          "msftncsi.com",
+          "msftconnecttest.com"
+        ],
+        "action": "route",
+        "server": "dns-google"
+      },
+      {
+        "rule_set": [
+          "geosite-cn",
+          "geosite-private"
+        ],
+        "action": "route",
+        "server": "dns-cn"
+      },
+      {
+        "query_type": [
+          "HTTPS"
+        ],
+        "action": "route",
+        "server": "dns-google"
+      },
+      {
+        "query_type": [
+          "A",
+          "AAAA"
+        ],
+        "action": "route",
+        "server": "dns-fakeip"
+      }
+    ],
+    "final": "dns-google"
+  },
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "DIRECT"
+    },
+    {
+      "type": "block",
+      "tag": "REJECT"
+    },
+    {
+      "type": "selector",
+      "tag": "🚀 Proxy",
+      "outbounds": [
+        "DIRECT"
+      ],
+      "default": "DIRECT"
+    },
+    {
+      "type": "selector",
+      "tag": "➡️直连",
+      "outbounds": [
+        "DIRECT"
+      ],
+      "default": "DIRECT"
+    },
+    {
+      "type": "selector",
+      "tag": "🎛️ 手动选择",
+      "outbounds": [
+        "DIRECT"
+      ],
+      "default": "DIRECT"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "ip_is_private": true,
+        "action": "route",
+        "outbound": "➡️直连"
+      },
+      {
+        "rule_set": [
+          "geosite-cn"
+        ],
+        "action": "route",
+        "outbound": "➡️直连"
+      },
+      {
+        "rule_set": [
+          "geoip-cn"
+        ],
+        "action": "route",
+        "outbound": "➡️直连"
+      }
+    ],
+    "rule_set": [
+      {
+        "type": "remote",
+        "tag": "geosite-cn",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-cn.srs"
+      },
+      {
+        "type": "remote",
+        "tag": "geosite-private",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-private.srs"
+      },
+      {
+        "type": "remote",
+        "tag": "geoip-cn",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs"
+      }
+    ],
+    "final": "🚀 Proxy",
+    "auto_detect_interface": true,
+    "default_domain_resolver": {
+      "server": "dns-bootstrap"
+    }
+  },
+  "experimental": {
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090"
+    },
+    "cache_file": {
+      "enabled": true,
+      "store_fakeip": true
+    }
+  }
+}

@@ -379,17 +379,17 @@ function buildProxyGroups(nodeNames, regionGroups) {
 
 const rules = [
 
-    "DOMAIN-SUFFIX,corp.kuaishou.com,🇨🇳 国内",
-    "DOMAIN-SUFFIX,prt.kuaishou.com,🇨🇳 国内",
-    "DOMAIN-SUFFIX,staging.kuaishou.com,🇨🇳 国内",
-    "DOMAIN-SUFFIX,kwaitalk.com,🇨🇳 国内",
-    "DOMAIN-SUFFIX,gifshow.com,🇨🇳 国内",
-    "DOMAIN-SUFFIX,qingque.cn,🇨🇳 国内",
+    "DOMAIN-SUFFIX,corp.kuaishou.com,DIRECT",
+    "DOMAIN-SUFFIX,prt.kuaishou.com,DIRECT",
+    "DOMAIN-SUFFIX,staging.kuaishou.com,DIRECT",
+    "DOMAIN-SUFFIX,kwaitalk.com,DIRECT",
+    "DOMAIN-SUFFIX,gifshow.com,DIRECT",
+    "DOMAIN-SUFFIX,qingque.cn,DIRECT",
 
-    "IP-CIDR,10.0.0.0/8,🇨🇳 国内,no-resolve",
-    "IP-CIDR,172.16.0.0/12,🇨🇳 国内,no-resolve",
+    "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+    "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
 
-    "GEOSITE,private,🇨🇳 国内",
+    "GEOSITE,private,DIRECT",
 
     "GEOSITE,category-ai-!cn,🤖 AI",
 
