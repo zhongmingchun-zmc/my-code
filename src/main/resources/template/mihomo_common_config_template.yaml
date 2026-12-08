@@ -55,3 +55,7 @@ dns:
 
 proxies:
   -{}
+
+rules:
+  - GEOSITE,cn,DIRECT,
+  - GEOIP,CN,DIRECT,no-resolve

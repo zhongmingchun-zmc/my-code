@@ -386,10 +386,10 @@ const rules = [
     "DOMAIN-SUFFIX,gifshow.com,🇨🇳 国内",
     "DOMAIN-SUFFIX,qingque.cn,🇨🇳 国内",
 
-    "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
-    "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+    "IP-CIDR,10.0.0.0/8,🇨🇳 国内,no-resolve",
+    "IP-CIDR,172.16.0.0/12,🇨🇳 国内,no-resolve",
 
-    "GEOSITE,private,DIRECT",
+    "GEOSITE,private,🇨🇳 国内",
 
     "GEOSITE,category-ai-!cn,🤖 AI",
 
