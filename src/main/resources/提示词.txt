@@ -1,4 +1,4 @@
-你是一个精通Clash客户端和Mihoro配置的开发者, 你需要编写一个脚本, 用于在Substore中覆写Mihomo配置。
+你是一个精通Clash客户端和Mihoro配置的开发者, 你需要编写一个脚本, 用于在Substore中覆写Mihomo配置,
 脚本的原始输入一个yaml的配置文件, 内容如下:
 
 mixed-port: 7890
