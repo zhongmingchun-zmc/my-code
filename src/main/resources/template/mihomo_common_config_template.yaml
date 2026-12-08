@@ -11,34 +11,31 @@ dns:
   enable: true
   ipv6: true
   use-hosts: true
-  # DNS 遵循规则
   respect-rules: true
-  # 用于解析域名类型的 DNS 服务器
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter-mode: blacklist
+  # 指定域名不使用 fake-ip
+  fake-ip-filter:
+    - geosite:cn
+
+  # 用于解析 DNS 的域名
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
+  # 全局默认 DNS
+  nameserver:
+    - https://dns.google/dns-query
+    - https://cloudflare-dns.com/dns-query
   # 用于解析节点的域名的服务器
   proxy-server-nameserver:
     - 223.5.5.5
     - 119.29.29.29
-  # 全局默认的 DNS 服务器
-  nameserver:
-    - https://dns.google/dns-query
-    - https://cloudflare-dns.com/dns-query
-  # 指定域名使用指定的 DNS 服务器
+  # 指定域名使用指定的 DNS
   nameserver-policy:
     geosite:cn:
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
-  # DNS 模式为 fake-ip
-  enhanced-mode: fake-ip
-  # fake-ip 范围
-  fake-ip-range: 198.18.0.1/16
-  # fake-ip 过滤用黑名单模式
-  fake-ip-filter-mode: blacklist
-  # 指定域名不走 fake-ip, 解析为真实 IP
-  fake-ip-filter:
-    - geosite:cn
 
 proxies:
   - { name: 示例节点, type: vless, server: xxx.xxx.com, port: 443, uuid: 09584b5b-9e6b-46df-ab19-0d1b91b0b3f1, udp: true, tls: true, skip-cert-verify: false, flow: '', client-fingerprint: safari, servername: xxx.xxx.com, network: ws, ws-opts: { path: /xxx/xx/x, headers: { Host: xxx.xxx.com } } }
