@@ -7,8 +7,8 @@
  * Edit the three append lists below to customise the generated configuration.
  */
 
+// 指定域名使用指定DNS
 const NAMESERVER_POLICY_APPENDS = [
-    // 指定域名使用指定DNS
     {
         domain: [
             '+.corp.kuaishou.com',
@@ -23,11 +23,13 @@ const NAMESERVER_POLICY_APPENDS = [
     }
 ];
 
+// 指定域名不使用fake-ip
 const FAKE_IP_FILTER_APPENDS = [
     {domain: '', insertPosition: 'prepend'},
     {domain: '', insertPosition: 'append'},
 ];
 
+// 追加rules
 const RULES_APPENDS = [
     {
         rules: [
