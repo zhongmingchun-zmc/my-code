@@ -1,19 +1,18 @@
 /**
- * Sub-Store · Mihomo configuration override
+ * Sub-Store / FlClash · Mihomo configuration override
  *
  * 使用方式：
  * 1. 在 Sub-Store 中新建或编辑 mihomoConfig 文件。
  * 2. 添加 “Script Operator”，模式选择 “Script”。
  * 3. 粘贴本脚本并保存。
  *
- * 脚本从 Sub-Store 注入的 $content 读取完整 Mihomo YAML，
- * 重写 proxy-groups 和 rules 后再写回 $content。
+ * Sub-Store 使用注入的 $content，FlClash 调用 main(config)。
+ * 两种入口都会重写 proxy-groups 和 rules。
  */
 
-const AIRPORT_KEYWORDS = [
-  { name: '良心云'},
-  { name: '老狗', quality: ['精品', '优选', '经济'] },
-];
+const AIRPORT_KEYWORDS = ['良心云', '老狗'];
+
+const QUALITY_KEYWORDS = ['精品', '优选', '经济'];
 
 const REGION_KEYWORDS = [
   { flag: '🇭🇰', name: '香港', keywords: ['香港', 'HK', 'Hong Kong', 'HongKong'] },
@@ -239,11 +238,16 @@ GEOIP,CN,🇨🇳 CN,no-resolve
 MATCH,🏁 Final
 `;
 
-const RULES_YAML_LINES = RULES_TEXT.trim()
+const RULE_LINES = RULES_TEXT.trim()
   .split(/\r?\n/)
   .map((rule) => rule.trim())
-  .filter(Boolean)
-  .map((rule) => (rule.startsWith('#') ? `  ${rule}` : `  - ${rule}`));
+  .filter(Boolean);
+
+const RULES = RULE_LINES.filter((rule) => !rule.startsWith('#'));
+
+const RULES_YAML_LINES = RULE_LINES.map((rule) =>
+  rule.startsWith('#') ? `  ${rule}` : `  - ${rule}`,
+);
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -270,25 +274,7 @@ function matchesRegion(name, region) {
   return region.keywords.some((keyword) => containsKeyword(name, keyword));
 }
 
-function normalizeKeywordList(value) {
-  const values = Array.isArray(value) ? value : [value];
-  const keywords = [];
-  const seen = new Set();
-
-  for (const entry of values) {
-    if (typeof entry !== 'string') continue;
-
-    const keyword = entry.trim();
-    if (!keyword || seen.has(keyword)) continue;
-
-    seen.add(keyword);
-    keywords.push(keyword);
-  }
-
-  return keywords;
-}
-
-function normalizeAirports(values) {
+function normalizeAirportNames(values) {
   const airports = [];
   const seenNames = new Set();
 
@@ -301,10 +287,7 @@ function normalizeAirports(values) {
           : '';
     if (!name || seenNames.has(name)) continue;
 
-    airports.push({
-      name,
-      quality: normalizeKeywordList(value && value.quality),
-    });
+    airports.push(name);
     seenNames.add(name);
   }
 
@@ -321,81 +304,130 @@ function createRegionGroup(name, members) {
   };
 }
 
-function buildAirportRegionGroups(proxies, airports) {
-  const groups = [];
-  const seenNames = new Set();
+function splitByQuality(proxies) {
+  const qualityProxies = new Map(
+    QUALITY_KEYWORDS.map((quality) => [quality, []]),
+  );
+  const fallbackProxies = [];
 
-  for (const airport of airports) {
-    for (const region of REGION_KEYWORDS) {
-      const regionalProxies = proxies.filter(({ name }) => {
-        const text = String(name || '');
-        return (
-          containsKeyword(text, airport.name) && matchesRegion(text, region)
-        );
-      });
-      if (!regionalProxies.length) continue;
+  for (const proxy of proxies) {
+    const text = String(proxy.name || '');
+    const matchedQualities = QUALITY_KEYWORDS.filter((quality) =>
+      containsKeyword(text, quality),
+    );
 
-      const fallbackMembers = [];
-      const qualityMembers = new Map(
-        airport.quality.map((quality) => [quality, []]),
-      );
+    if (!matchedQualities.length) {
+      fallbackProxies.push(proxy);
+      continue;
+    }
 
-      for (const { name } of regionalProxies) {
-        const text = String(name || '');
-        const matchedQualities = airport.quality.filter((quality) =>
-          containsKeyword(text, quality),
-        );
-
-        if (!matchedQualities.length) {
-          fallbackMembers.push(name);
-          continue;
-        }
-
-        for (const quality of matchedQualities) {
-          qualityMembers.get(quality).push(name);
-        }
-      }
-
-      const addGroup = (name, members) => {
-        if (!members.length || seenNames.has(name)) return;
-        groups.push(createRegionGroup(name, members));
-        seenNames.add(name);
-      };
-
-      addGroup(
-        `${region.flag}${airport.name}-${region.name}`,
-        fallbackMembers,
-      );
-
-      for (const quality of airport.quality) {
-        addGroup(
-          `${region.flag}${airport.name}-[${quality}]${region.name}`,
-          qualityMembers.get(quality),
-        );
-      }
+    for (const quality of matchedQualities) {
+      qualityProxies.get(quality).push(proxy);
     }
   }
 
-  return groups;
+  return { fallbackProxies, qualityProxies };
 }
 
-function buildRegionOnlyGroups(proxies) {
-  return REGION_KEYWORDS.flatMap((region) => {
+function addRegionGroups(groups, seenNames, proxies, groupName) {
+  for (const region of REGION_KEYWORDS) {
     const members = proxies
       .filter(({ name }) => matchesRegion(String(name || ''), region))
       .map(({ name }) => name);
+    const name = groupName(region);
 
-    if (!members.length) return [];
-    return [createRegionGroup(`${region.flag}${region.name}`, members)];
-  });
+    if (!members.length || seenNames.has(name)) continue;
+    groups.push(createRegionGroup(name, members));
+    seenNames.add(name);
+  }
+}
+
+function buildAirportRegionGroups(groups, seenNames, proxies, airports, handled) {
+  for (const airport of airports) {
+    const airportProxies = proxies.filter(({ name }) =>
+      containsKeyword(String(name || ''), airport),
+    );
+    if (!airportProxies.length) continue;
+
+    for (const { name } of airportProxies) handled.add(name);
+
+    const { fallbackProxies, qualityProxies } = splitByQuality(airportProxies);
+    const hasQualityGroups = QUALITY_KEYWORDS.some(
+      (quality) => qualityProxies.get(quality).length,
+    );
+
+    if (hasQualityGroups) {
+      for (const quality of QUALITY_KEYWORDS) {
+        addRegionGroups(
+          groups,
+          seenNames,
+          qualityProxies.get(quality),
+          (region) =>
+            `${region.flag}${airport}-[${quality}]${region.name}`,
+        );
+      }
+    }
+
+    addRegionGroups(
+      groups,
+      seenNames,
+      hasQualityGroups ? fallbackProxies : airportProxies,
+      (region) => `${region.flag}${airport}-${region.name}`,
+    );
+  }
+}
+
+function buildQualityRegionGroups(groups, seenNames, proxies, handled) {
+  for (const quality of QUALITY_KEYWORDS) {
+    const matches = proxies.filter(({ name }) =>
+      containsKeyword(String(name || ''), quality),
+    );
+    if (!matches.length) continue;
+
+    for (const { name } of matches) handled.add(name);
+    addRegionGroups(
+      groups,
+      seenNames,
+      matches,
+      (region) => `${region.flag}[${quality}]${region.name}`,
+    );
+  }
 }
 
 function buildRegionGroups(proxies) {
-  const airports = normalizeAirports(AIRPORT_KEYWORDS);
+  const groups = [];
+  const seenNames = new Set();
+  const handled = new Set();
 
-  return airports.length
-    ? buildAirportRegionGroups(proxies, airports)
-    : buildRegionOnlyGroups(proxies);
+  buildAirportRegionGroups(
+    groups,
+    seenNames,
+    proxies,
+    normalizeAirportNames(AIRPORT_KEYWORDS),
+    handled,
+  );
+
+  const remainingAfterAirports = proxies.filter(
+    ({ name }) => !handled.has(name),
+  );
+  buildQualityRegionGroups(
+    groups,
+    seenNames,
+    remainingAfterAirports,
+    handled,
+  );
+
+  const remainingAfterQuality = proxies.filter(
+    ({ name }) => !handled.has(name),
+  );
+  addRegionGroups(
+    groups,
+    seenNames,
+    remainingAfterQuality,
+    (region) => `${region.flag}${region.name}`,
+  );
+
+  return groups;
 }
 
 function buildProxyGroups(proxies) {
@@ -530,6 +562,33 @@ function applyMihomoOverride(content) {
   const config = ProxyUtils.yaml.safeLoad(content || '');
   return renderMihomoConfig(content, config || {});
 }
+
+function applyMihomoConfig(config) {
+  const result = {
+    ...(config && typeof config === 'object' ? config : {}),
+  };
+  const proxies = Array.isArray(result.proxies) ? result.proxies : [];
+
+  result['proxy-groups'] = buildProxyGroups(
+    proxies.filter(
+      (proxy) =>
+        proxy &&
+        typeof proxy === 'object' &&
+        typeof proxy.name === 'string' &&
+        proxy.name.trim(),
+    ),
+  );
+  result.rules = [...RULES];
+  return result;
+}
+
+// FlClash uses main(config), while Sub-Store injects and expects $content.
+const main =
+  typeof $content === 'undefined'
+    ? (config) => {
+        return applyMihomoConfig(config);
+      }
+    : undefined;
 
 // Sub-Store 的 mihomoConfig Script Operator 会注入 $content。
 if (typeof $content !== 'undefined') {
