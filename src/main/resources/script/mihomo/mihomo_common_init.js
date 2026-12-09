@@ -129,9 +129,6 @@ DOMAIN-SUFFIX,time-macos.apple.com,🍎 Apple CN
 # App Store 下载软件
 DOMAIN-KEYWORD,iosapps,🍎 Apple CN
 
-# Apple Music
-GEOSITE,apple-music,🍎 Apple CN
-
 DOMAIN-KEYWORD,apple,🍎 Apple
 GEOSITE,apple,🍎 Apple
 
