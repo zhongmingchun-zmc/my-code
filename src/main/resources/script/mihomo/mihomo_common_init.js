@@ -110,66 +110,29 @@ GEOSITE,github,🐙 GitHub
 # 通知推送
 DOMAIN-SUFFIX,push.apple.com,🍎 Apple APNs
 DOMAIN-SUFFIX,push-apple.com,🍎 Apple APNs
-DOMAIN-SUFFIX,push-apple.com.akadns.net,🍎 Apple APNs
 DOMAIN-SUFFIX,courier-push-apple.com,🍎 Apple APNs
 DOMAIN-SUFFIX,courier-push-apple.com.akadns.net,🍎 Apple APNs
-DOMAIN,init.ess.apple.com,🍎 Apple APNs
-DOMAIN,init-p01md.apple.com,🍎 Apple APNs
+
+# Apple CND
+DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple CN
 
 # 云上贵州
-DOMAIN-SUFFIX,appleicloud.cn,🍎 Apple CN
-DOMAIN-SUFFIX,apple-icloud.cn,🍎 Apple CN
-DOMAIN-SUFFIX,icloudapple.cn,🍎 Apple CN
-DOMAIN-SUFFIX,icloud-apple.cn,🍎 Apple CN
+DOMAIN-SUFFIX,apple.com.cn,🍎 Apple CN
 DOMAIN-SUFFIX,icloud.com.cn,🍎 Apple CN
 DOMAIN-SUFFIX,icloud-content.com.cn,🍎 Apple CN
 DOMAIN-SUFFIX,icloud.net.cn,🍎 Apple CN
 
+# 时间
+DOMAIN-SUFFIX,time.apple.com,🍎 Apple CN
+DOMAIN-SUFFIX,time-macos.apple.com,🍎 Apple CN
+
+# App Store 下载软件
+DOMAIN-KEYWORD,iosapps,🍎 Apple CN
+
 # Apple Music
 GEOSITE,apple-music,🍎 Apple CN
 
-# App Store
-DOMAIN-SUFFIX,apps.apple.com,🍎 Apple CN
-DOMAIN-SUFFIX,itunes.apple.com,🍎 Apple CN
-DOMAIN-SUFFIX,itunes-apple.com.akadns.net,🍎 Apple CN
-DOMAIN-SUFFIX,mzstatic.com,🍎 Apple CN
-DOMAIN-SUFFIX,appsto.re,🍎 Apple CN
-DOMAIN-SUFFIX,asto.re,🍎 Apple CN
-DOMAIN,iosapps.itunes.g.aaplimg.com,🍎 Apple CN
-DOMAIN,osxapps.itunes.g.aaplimg.com,🍎 Apple CN
-
-# 系统更新, 系统镜像下载
-GEOSITE,apple-update,🍎 Apple CN
-DOMAIN-SUFFIX,swcatalog.apple.com,🍎 Apple CN
-DOMAIN-SUFFIX,adcdownload.apple.com,🍎 Apple CN
-DOMAIN,configuration.apple.com.akadns.net,🍎 Apple CN
-DOMAIN,mesu-cdn.apple.com.akadns.net,🍎 Apple CN
-DOMAIN,mesu-china.apple.com.akadns.net,🍎 Apple CN
-DOMAIN,swscan-cdn.apple.com.akadns.net,🍎 Apple CN
-DOMAIN,swcdn.g.aaplimg.com,🍎 Apple CN
-DOMAIN,swdist.apple.com.akadns.net,🍎 Apple CN
-DOMAIN,swcatalog-cdn.apple.com.akadns.net,🍎 Apple CN
-DOMAIN,updates-http.cdn-apple.com.akadns.net,🍎 Apple CN
-DOMAIN,appldnld.g.aaplimg.com,🍎 Apple CN
-DOMAIN,oscdn.origin-apple.com.akadns.net,🍎 Apple CN
-DOMAIN,adcdownload.apple.com.akadns.net,🍎 Apple CN
-
-# Apple Store 零售
-DOMAIN-SUFFIX,store.apple.com,🍎 Apple
-DOMAIN-SUFFIX,storeimages.apple.com,🍎 Apple
-DOMAIN-SUFFIX,store.storeimages.cdn-apple.com,🍎 Apple
-DOMAIN-SUFFIX,store.apple.com.edgekey.net,🍎 Apple
-DOMAIN,store.apple.com.edgekey.net.globalredir.akadns.net,🍎 Apple
-DOMAIN,store.storeimages.apple.com.akadns.net,🍎 Apple
-DOMAIN,www.apple.com,🍎 Apple
-
-# Apple 账号
-DOMAIN-SUFFIX,appleid.apple.com,🍎 Apple
-DOMAIN-SUFFIX,idmsa.apple.com,🍎 Apple
-DOMAIN-SUFFIX,account.apple.com,🍎 Apple
-DOMAIN,appleid.cdn-apple.com,🍎 Apple
-
-# Apple
+DOMAIN-KEYWORD,apple,🍎 Apple
 GEOSITE,apple,🍎 Apple
 
 GEOSITE,microsoft,💻 Microsoft
