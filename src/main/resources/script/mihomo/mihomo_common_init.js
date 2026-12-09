@@ -10,7 +10,10 @@
  * 重写 proxy-groups 和 rules 后再写回 $content。
  */
 
-const AIRPORT_KEYWORDS = ['良心云', '老狗'];
+const AIRPORT_KEYWORDS = [
+  { name: '良心云'},
+  { name: '老狗', quality: ['精品', '优选', '经济'] },
+];
 
 const REGION_KEYWORDS = [
   { flag: '🇭🇰', name: '香港', keywords: ['香港', 'HK', 'Hong Kong', 'HongKong'] },
@@ -274,10 +277,11 @@ GEOIP,CN,🇨🇳 CN,no-resolve
 MATCH,🏁 Final
 `;
 
-const RULES = RULES_TEXT.trim()
+const RULES_YAML_LINES = RULES_TEXT.trim()
   .split(/\r?\n/)
   .map((rule) => rule.trim())
-  .filter(Boolean);
+  .filter(Boolean)
+  .map((rule) => (rule.startsWith('#') ? `  ${rule}` : `  - ${rule}`));
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -304,6 +308,47 @@ function matchesRegion(name, region) {
   return region.keywords.some((keyword) => containsKeyword(name, keyword));
 }
 
+function normalizeKeywordList(value) {
+  const values = Array.isArray(value) ? value : [value];
+  const keywords = [];
+  const seen = new Set();
+
+  for (const entry of values) {
+    if (typeof entry !== 'string') continue;
+
+    const keyword = entry.trim();
+    if (!keyword || seen.has(keyword)) continue;
+
+    seen.add(keyword);
+    keywords.push(keyword);
+  }
+
+  return keywords;
+}
+
+function normalizeAirports(values) {
+  const airports = [];
+  const seenNames = new Set();
+
+  for (const value of Array.isArray(values) ? values : []) {
+    const name =
+      typeof value === 'string'
+        ? value.trim()
+        : value && typeof value.name === 'string'
+          ? value.name.trim()
+          : '';
+    if (!name || seenNames.has(name)) continue;
+
+    airports.push({
+      name,
+      quality: normalizeKeywordList(value && value.quality),
+    });
+    seenNames.add(name);
+  }
+
+  return airports;
+}
+
 function createRegionGroup(name, members) {
   return {
     name,
@@ -320,21 +365,52 @@ function buildAirportRegionGroups(proxies, airports) {
 
   for (const airport of airports) {
     for (const region of REGION_KEYWORDS) {
-      const groupName = `${region.flag}${airport}-${region.name}`;
-      const members = proxies
-        .filter(({ name }) => {
-          const text = String(name || '');
-          return (
-            containsKeyword(text, airport) &&
-            matchesRegion(text, region)
-          );
-        })
-        .map(({ name }) => name);
+      const regionalProxies = proxies.filter(({ name }) => {
+        const text = String(name || '');
+        return (
+          containsKeyword(text, airport.name) && matchesRegion(text, region)
+        );
+      });
+      if (!regionalProxies.length) continue;
 
-      if (!members.length || seenNames.has(groupName)) continue;
+      const fallbackMembers = [];
+      const qualityMembers = new Map(
+        airport.quality.map((quality) => [quality, []]),
+      );
 
-      groups.push(createRegionGroup(groupName, members));
-      seenNames.add(groupName);
+      for (const { name } of regionalProxies) {
+        const text = String(name || '');
+        const matchedQualities = airport.quality.filter((quality) =>
+          containsKeyword(text, quality),
+        );
+
+        if (!matchedQualities.length) {
+          fallbackMembers.push(name);
+          continue;
+        }
+
+        for (const quality of matchedQualities) {
+          qualityMembers.get(quality).push(name);
+        }
+      }
+
+      const addGroup = (name, members) => {
+        if (!members.length || seenNames.has(name)) return;
+        groups.push(createRegionGroup(name, members));
+        seenNames.add(name);
+      };
+
+      addGroup(
+        `${region.flag}${airport.name}-${region.name}`,
+        fallbackMembers,
+      );
+
+      for (const quality of airport.quality) {
+        addGroup(
+          `${region.flag}${airport.name}-[${quality}]${region.name}`,
+          qualityMembers.get(quality),
+        );
+      }
     }
   }
 
@@ -353,9 +429,7 @@ function buildRegionOnlyGroups(proxies) {
 }
 
 function buildRegionGroups(proxies) {
-  const airports = AIRPORT_KEYWORDS.map((keyword) => String(keyword).trim()).filter(
-    Boolean,
-  );
+  const airports = normalizeAirports(AIRPORT_KEYWORDS);
 
   return airports.length
     ? buildAirportRegionGroups(proxies, airports)
@@ -477,9 +551,7 @@ function renderMihomoConfig(content, config) {
     ...proxyGroups.map(formatProxyGroup),
   ].join('\n');
 
-  const rulesYaml = ['rules:', ...RULES.map((rule) => `  - ${rule}`)].join(
-    '\n',
-  );
+  const rulesYaml = ['rules:', ...RULES_YAML_LINES].join('\n');
 
   const withGroups = replaceTopLevelSection(
     content,
