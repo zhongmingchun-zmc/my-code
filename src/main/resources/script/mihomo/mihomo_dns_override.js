@@ -4,19 +4,18 @@
  * The client calls main(config) with the parsed Mihomo YAML object and writes
  * the returned object back as the effective configuration.
  *
- * Edit the two append lists below to customise the generated DNS sections.
+ * Edit the three append lists below to customise the generated configuration.
  */
 
 const NAMESERVER_POLICY_APPENDS = [
     // 指定域名使用指定DNS
     {
         domain: [
-            'corp.kuaishou.com',
-            'prt.kuaishou.com',
-            'staging.kuaishou.com',
-            'kwaitalk.com',
-            'kwaitalk.com',
-            'gifshow.com',
+            '+.corp.kuaishou.com',
+            '+.prt.kuaishou.com',
+            '+.staging.kuaishou.com',
+            '+.kwaitalk.com',
+            '+.gifshow.com',
         ],
         dns: ['172.22.235.199'],
         insertPosition: 'prepend',
@@ -26,6 +25,20 @@ const NAMESERVER_POLICY_APPENDS = [
 const FAKE_IP_FILTER_APPENDS = [
     {domain: '', insertPosition: 'prepend'},
     {domain: '', insertPosition: 'append'},
+];
+
+const RULES_APPENDS = [
+    {
+        rules: [
+            'DOMAIN-SUFFIX,corp.kuaishou.com,DIRECT',
+            'DOMAIN-SUFFIX,prt.kuaishou.com,DIRECT',
+            'DOMAIN-SUFFIX,staging.kuaishou.com,DIRECT',
+            'DOMAIN-SUFFIX,kwaitalk.com,DIRECT',
+            'DOMAIN-SUFFIX,gifshow.com,DIRECT',
+            'DOMAIN-SUFFIX,corp.kuaishou.com,DIRECT',
+        ],
+        insertPosition: 'prepend',
+    },
 ];
 
 function isRecord(value) {
@@ -60,6 +73,24 @@ function normalizeDns(value) {
     return values.filter(
         (entry) => entry !== null && entry !== undefined && String(entry).trim(),
     );
+}
+
+function normalizeRules(value) {
+    const values = Array.isArray(value) ? value : [value];
+    const rules = [];
+    const seen = new Set();
+
+    for (const entry of values) {
+        if (typeof entry !== 'string') continue;
+
+        const rule = entry.trim();
+        if (!rule || seen.has(rule)) continue;
+
+        seen.add(rule);
+        rules.push(rule);
+    }
+
+    return rules;
 }
 
 function normalizePolicyUpdates(rules) {
@@ -101,6 +132,26 @@ function normalizeFilterUpdates(rules) {
     }
 
     return order.map((domain) => updates.get(domain));
+}
+
+function normalizeRuleUpdates(entries) {
+    const order = [];
+    const updates = new Map();
+
+    for (const entry of Array.isArray(entries) ? entries : []) {
+        if (!isRecord(entry)) continue;
+
+        const rules = normalizeRules(entry.rules);
+        if (!rules.length) continue;
+
+        const position = normalizePosition(entry.insertPosition);
+        for (const rule of rules) {
+            if (!updates.has(rule)) order.push(rule);
+            updates.set(rule, {rule, position});
+        }
+    }
+
+    return order.map((rule) => updates.get(rule));
 }
 
 function applyNameserverPolicy(dns, rules) {
@@ -170,6 +221,32 @@ function applyFakeIpFilter(dns, rules) {
     return {...dns, 'fake-ip-filter': [...prepend, ...original, ...append]};
 }
 
+function applyRules(currentRules, entries) {
+    const updates = normalizeRuleUpdates(entries);
+    const original = Array.isArray(currentRules) ? currentRules : [];
+    if (!updates.length) return original;
+
+    const existingRules = new Set(
+        original.filter((rule) => typeof rule === 'string'),
+    );
+    const prepend = [];
+    const append = [];
+
+    for (const update of updates) {
+        if (existingRules.has(update.rule)) continue;
+
+        existingRules.add(update.rule);
+        if (update.position === 'prepend') {
+            prepend.push(update.rule);
+        } else {
+            append.push(update.rule);
+        }
+    }
+
+    if (!prepend.length && !append.length) return original;
+    return [...prepend, ...original, ...append];
+}
+
 const main = (config) => {
     const result = isRecord(config) ? {...config} : {};
     let dns = isRecord(config && config.dns) ? {...config.dns} : {};
@@ -178,5 +255,9 @@ const main = (config) => {
     dns = applyFakeIpFilter(dns, FAKE_IP_FILTER_APPENDS);
 
     if (Object.keys(dns).length) result.dns = dns;
+    const rules = applyRules(config && config.rules, RULES_APPENDS);
+    if (Array.isArray(config && config.rules) || rules.length) {
+        result.rules = rules;
+    }
     return result;
 };
