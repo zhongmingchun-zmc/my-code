@@ -1,0 +1,87 @@
+你是一个精通Clash客户端和Mihoro配置的开发者, 你需要编写一个覆写脚本, 用于在Flcash或者Clash Verge或者其他支持Mihomo的客户端中, 实现对原始配置的覆写
+脚本代码风格要优雅, 脚本文件输出到当前工作区的代码仓库的这个目录下/Users/zhongmingchun/IdeaProjects/my-code/src/main/resources/script/mihomo
+脚本的原始输入一个yaml的配置文件, 内容示例如下:
+
+mixed-port: 7890
+allow-lan: false
+bind-address: "*"
+mode: rule
+log-level: info
+external-controller: 127.0.0.1:9090
+unified-delay: true
+tcp-concurrent: true
+ipv6: true
+dns:
+  enable: true
+  ipv6: true
+  use-hosts: true
+  respect-rules: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter-mode: blacklist
+  # 指定域名不使用 fake-ip
+  fake-ip-filter:
+    - geosite:cn
+
+  # 用于解析 DNS 的域名
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  # 全局默认 DNS
+  nameserver:
+    - https://dns.google/dns-query
+    - https://cloudflare-dns.com/dns-query
+  # 用于解析节点的域名的服务器
+  proxy-server-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  # 指定域名使用指定的 DNS
+  nameserver-policy:
+    geosite:cn:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+
+proxies:
+  - { name: 示例节点, type: vless, server: xxx.xxx.com, port: 443, uuid: 09584b5b-9e6b-46df-ab19-0d1b91b0b3f1, udp: true, tls: true, skip-cert-verify: false, flow: '', client-fingerprint: safari, servername: xxx.xxx.com, network: ws, ws-opts: { path: /xxx/xx/x, headers: { Host: xxx.xxx.com } } }
+
+proxy-groups:
+  - { name: 手动选择, type: select, proxies: [ 自动选择, 故障转移, 示例节点 ] }
+  - { name: 自动选择, type: url-test, url: 'https://www.gstatic.com/generate_204', interval: 86400, proxies: [ 示例节点 ] }
+  - { name: 故障转移, type: fallback, url: 'https://www.gstatic.com/generate_204', interval: 7200,  proxies: [ 示例节点 ] }
+
+rules:
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
+  - MATCH,手动选择
+
+下面是脚本的逻辑:
+
+1. 第一步:
+定义一个nameserver-policy追加列表, 例如: [domain: "http://test.com", dns:[223.5.5.5, 119.29.29.29], insertPosition:"prepend"]"];
+domain表示咬追加的域名名称或者域名集的名称, domain不存在或者为空则不追加;
+dns表示要指定的DNS服务器, dns不存在或者为空则不追加;
+insertPosition表示追加的位置, 可选值有prepend(追加到最前面), append(追加到最后面), insertPosition不存在或者为空或者值不合理, 则默认追加到最后面, 默认值是append;
+例如:
+[domain: "test01.com", dns:[223.5.5.5, 119.29.29.29], insertPosition:"prepend"]"]
+[domain: "test02.com", dns:[223.5.5.5, 119.29.29.29], insertPosition:"append"]"]
+最后覆写的nameserver-policy结果示例:
+  nameserver-policy:
+    test01.com:
+      - 223.5.5.5
+      - 119.29.29.29
+    geosite:cn:
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+    test02.com:
+      - 223.5.5.5
+      - 119.29.29.29
+
+13. 第三步:定义一个fake-ip-filter的追加列表, 如果原始输入配置的DNS的enhanced-mode是fake-ip, 并且(fake-ip-filter-mode为空或者是blacklist),
+例如追加列表为:
+[domain: "test01.com", insertPosition: "prepend"]
+[domain: "test02.com", insertPosition: "append"]
+最后覆写的fake-ip-filter结果示例:
+  fake-ip-filter:
+    - test01.com
+    - geosite:cn
+    - test02.com
