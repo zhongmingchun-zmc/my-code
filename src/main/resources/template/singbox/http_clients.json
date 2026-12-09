@@ -1,0 +1,6 @@
+[
+  {
+    "tag": "rule-set-download_http_client",
+    "detour": "手动选择"
+  }
+]

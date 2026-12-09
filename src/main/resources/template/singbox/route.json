@@ -1,0 +1,515 @@
+{
+  "rule_set": [
+    {
+      "tag": "geosite-category-ai-!cn",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-ai-!cn.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-category-ai-!cn.srs"
+    },
+    {
+      "tag": "geosite-youtube",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-youtube.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-youtube.srs"
+    },
+    {
+      "tag": "geosite-tiktok",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-tiktok.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-tiktok.srs"
+    },
+    {
+      "tag": "geosite-netflix",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-netflix.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-netflix.srs"
+    },
+    {
+      "tag": "geosite-google",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-google.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-google.srs"
+    },
+    {
+      "tag": "geosite-oracle",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-oracle.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-oracle.srs"
+    },
+    {
+      "tag": "geosite-github",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-github.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-github.srs"
+    },
+    {
+      "tag": "geosite-microsoft",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-microsoft.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-microsoft.srs"
+    },
+    {
+      "tag": "geosite-telegram",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-telegram.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-telegram.srs"
+    },
+    {
+      "tag": "geosite-twitter",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-twitter.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-twitter.srs"
+    },
+    {
+      "tag": "geosite-meta",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-meta.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-meta.srs"
+    },
+    {
+      "tag": "geosite-speedtest",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-speedtest.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-speedtest.srs"
+    },
+    {
+      "tag": "geosite-playstation",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-playstation.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-playstation.srs"
+    },
+    {
+      "tag": "geosite-geolocation-!cn",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-geolocation-!cn.srs",
+      "http_client": "rule-set-download_http_client",
+      "update_interval": "1d",
+      "initial_path": "rules/geosite-geolocation-!cn.srs"
+    },
+    {
+      "tag": "geosite-cn",
+      "type": "remote",
+      "format": "binary",
+      "url": "https://testingcf.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-cn.srs"
+    }
+  ],
+  "rules": [
+    {
+      "inbound": "tun-in",
+      "port": 53,
+      "action": "hijack-dns"
+    },
+    {
+      "action": "sniff"
+    },
+    {
+      "protocol": "dns",
+      "action": "hijack-dns"
+    },
+    {
+      "clash_mode": "Direct",
+      "action": "route",
+      "outbound": "direct"
+    },
+    {
+      "clash_mode": "Global",
+      "action": "route",
+      "outbound": "手动选择"
+    },
+    {
+      "ip_is_private": true,
+      "action": "route",
+      "outbound": "direct"
+    },
+    {
+      "ip_is_private": true,
+      "action": "route",
+      "outbound": "direct"
+    },
+    {
+      "rule_set": [
+        "geosite-category-ai-!cn"
+      ],
+      "action": "route",
+      "outbound": "🤖 AI"
+    },
+    {
+      "rule_set": [
+        "geosite-youtube"
+      ],
+      "action": "route",
+      "outbound": "▶️ YouTube"
+    },
+    {
+      "rule_set": [
+        "geosite-tiktok"
+      ],
+      "action": "route",
+      "outbound": "🎵 TikTok"
+    },
+    {
+      "rule_set": [
+        "geosite-netflix"
+      ],
+      "action": "route",
+      "outbound": "🎬 Netflix"
+    },
+    {
+      "rule_set": [
+        "geoip-netflix"
+      ],
+      "action": "route",
+      "outbound": "🎬 Netflix"
+    },
+    {
+      "rule_set": [
+        "geosite-google"
+      ],
+      "action": "route",
+      "outbound": "🔎 Google"
+    },
+    {
+      "rule_set": [
+        "geoip-google"
+      ],
+      "action": "route",
+      "outbound": "🔎 Google"
+    },
+    {
+      "rule_set": [
+        "geosite-oracle"
+      ],
+      "action": "route",
+      "outbound": "🅾️ Oracle"
+    },
+    {
+      "rule_set": [
+        "geosite-github"
+      ],
+      "action": "route",
+      "outbound": "🐙 GitHub"
+    },
+    {
+      "domain_suffix": [
+        "push.apple.com",
+        "push-apple.com",
+        "courier-push-apple.com",
+        "courier-push-apple.com.akadns.net"
+      ],
+      "action": "route",
+      "outbound": "🍎 Apple APNs"
+    },
+    {
+      "domain_suffix": [
+        "apple.com.cn",
+        "cdn-apple.com",
+        "icloud.com.cn",
+        "icloud-content.com.cn",
+        "icloud.net.cn",
+        "time.apple.com",
+        "time-macos.apple.com"
+      ],
+      "action": "route",
+      "outbound": "🍎 Apple CN"
+    },
+    {
+      "domain_keyword": [
+        "iosapps"
+      ],
+      "action": "route",
+      "outbound": "🍎 Apple CN"
+    },
+    {
+      "domain_keyword": [
+        "apple"
+      ],
+      "action": "route",
+      "outbound": "🍎 Apple"
+    },
+    {
+      "rule_set": [
+        "geosite-microsoft"
+      ],
+      "action": "route",
+      "outbound": "💻 Microsoft"
+    },
+    {
+      "rule_set": [
+        "geosite-telegram"
+      ],
+      "action": "route",
+      "outbound": "✈️ Telegram"
+    },
+    {
+      "rule_set": [
+        "geoip-telegram"
+      ],
+      "action": "route",
+      "outbound": "✈️ Telegram"
+    },
+    {
+      "ip_cidr": [
+        "91.105.192.0/23",
+        "91.108.4.0/22",
+        "91.108.8.0/22",
+        "91.108.12.0/22",
+        "91.108.16.0/22",
+        "91.108.20.0/22",
+        "91.108.56.0/22",
+        "149.154.160.0/20",
+        "185.76.151.0/24",
+        "2001:67c:4e8::/48",
+        "2001:b28:f23c::/48",
+        "2001:b28:f23d::/48",
+        "2001:b28:f23f::/48",
+        "2a0a:f280::/32"
+      ],
+      "action": "route",
+      "outbound": "✈️ Telegram"
+    },
+    {
+      "rule_set": [
+        "geosite-twitter"
+      ],
+      "action": "route",
+      "outbound": "🐦 Twitter/X"
+    },
+    {
+      "rule_set": [
+        "geoip-twitter"
+      ],
+      "action": "route",
+      "outbound": "🐦 Twitter/X"
+    },
+    {
+      "rule_set": [
+        "geosite-meta"
+      ],
+      "action": "route",
+      "outbound": "📘 Meta"
+    },
+    {
+      "rule_set": [
+        "geoip-facebook"
+      ],
+      "action": "route",
+      "outbound": "📘 Meta"
+    },
+    {
+      "domain": [
+        "steamcdn-a.akamaihd.net"
+      ],
+      "action": "route",
+      "outbound": "🎮 Steam CN"
+    },
+    {
+      "domain_suffix": [
+        "steamcontent.com",
+        "steamserver.net",
+        "oss-accelerate.aliyuncs.com"
+      ],
+      "action": "route",
+      "outbound": "🎮 Steam CN"
+    },
+    {
+      "domain_keyword": [
+        "steam"
+      ],
+      "action": "route",
+      "outbound": "🎮 Steam"
+    },
+    {
+      "domain": [
+        "store.ubi.com",
+        "store.ubisoft.com",
+        "store-sessions.ecom.ubi.com"
+      ],
+      "action": "route",
+      "outbound": "🛍️ Ubisoft Store"
+    },
+    {
+      "domain_keyword": [
+        "uplay-savegames"
+      ],
+      "action": "route",
+      "outbound": "🛍️ Ubisoft Store"
+    },
+    {
+      "domain_keyword": [
+        "ubi",
+        "ubisoft"
+      ],
+      "action": "route",
+      "outbound": "🎮 Ubisoft"
+    },
+    {
+      "domain": [
+        "ena.net.playstation.net"
+      ],
+      "action": "route",
+      "outbound": "🕹️ PlayStation CN"
+    },
+    {
+      "domain_suffix": [
+        "stun.playstation.net"
+      ],
+      "action": "route",
+      "outbound": "🕹️ PlayStation CN"
+    },
+    {
+      "domain_regex": [
+        "^stun\\..*\\.playstation\\.net$"
+      ],
+      "action": "route",
+      "outbound": "🕹️ PlayStation CN"
+    },
+    {
+      "domain_keyword": [
+        "playstation"
+      ],
+      "action": "route",
+      "outbound": "🕹️ PlayStation"
+    },
+    {
+      "rule_set": [
+        "geosite-speedtest"
+      ],
+      "action": "route",
+      "outbound": "⏱️ SpeedTest"
+    },
+    {
+      "domain_keyword": [
+        "speedtest"
+      ],
+      "action": "route",
+      "outbound": "⏱️ SpeedTest"
+    },
+    {
+      "domain_suffix": [
+        "browserleaks.com",
+        "browserleaks.org",
+        "dnsleaktest.com",
+        "dnsleak.com",
+        "ipleak.net",
+        "whoer.net",
+        "dnscheck.tools"
+      ],
+      "action": "route",
+      "outbound": "🛰️ DNS & IP Test"
+    },
+    {
+      "domain_keyword": [
+        "browserleaks"
+      ],
+      "action": "route",
+      "outbound": "🛰️ DNS & IP Test"
+    },
+    {
+      "domain_suffix": [
+        "ip.sb",
+        "ipwho.is",
+        "ipapi.is"
+      ],
+      "action": "route",
+      "outbound": "🛰️ DNS & IP Test"
+    },
+    {
+      "domain_suffix": [
+        "akamai.net",
+        "akamaihd.net",
+        "akamaized.net",
+        "akamaiedge.net",
+        "edgekey.net",
+        "edgesuite.net",
+        "cloudflare.com",
+        "cloudflare.net",
+        "cloudfront.net",
+        "fastly.net",
+        "fastlylb.net",
+        "jsdelivr.net",
+        "unpkg.com",
+        "bunnycdn.com",
+        "bunny.net",
+        "b-cdn.net",
+        "azureedge.net",
+        "msecnd.net",
+        "cloudinary.com",
+        "imgix.net",
+        "kxcdn.com",
+        "stackpathdns.com",
+        "stackpathcdn.com",
+        "bootstrapcdn.com",
+        "incapsula.com",
+        "impervadns.net",
+        "sucuri.net",
+        "netlify.app",
+        "netlify.com",
+        "vercel.app",
+        "vercel.com",
+        "now.sh",
+        "cdn77.org",
+        "hwcdn.net"
+      ],
+      "action": "route",
+      "outbound": "☁️ CDN"
+    },
+    {
+      "rule_set": [
+        "geosite-geolocation-!cn"
+      ],
+      "action": "route",
+      "outbound": "🌐 Foreign"
+    },
+    {
+      "rule_set": "geosite-cn",
+      "action": "route",
+      "outbound": "🇨🇳 CN"
+    },
+    {
+      "rule_set": "geoip-cn",
+      "action": "route",
+      "outbound": "🇨🇳 CN"
+    }
+  ],
+  "default_http_client": "rule-set-download_http_client"
+}

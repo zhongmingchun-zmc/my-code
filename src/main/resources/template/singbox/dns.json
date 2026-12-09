@@ -1,0 +1,47 @@
+{
+  "servers": [
+    {
+      "type": "udp",
+      "tag": "dns-bootstrap",
+      "server": "223.5.5.5"
+    },
+    {
+      "type": "https",
+      "tag": "dns-cn",
+      "server": "dns.alidns.com",
+      "path": "/dns-query",
+      "domain_resolver": {
+        "server": "dns-bootstrap"
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "dns.alidns.com"
+      },
+      "detour": "direct"
+    },
+    {
+      "type": "https",
+      "tag": "dns-google",
+      "server": "dns.google",
+      "path": "/dns-query",
+      "domain_resolver": {
+        "server": "dns-bootstrap"
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "dns.google"
+      },
+      "detour": "手动选择"
+    }
+  ],
+  "rules": [
+    {
+      "rule_set": "geosite-cn",
+      "action": "route",
+      "server": "dns-cn"
+    }
+  ],
+  "final": "dns-google",
+  "strategy": "prefer_ipv4",
+  "reverse_mapping": true
+}
