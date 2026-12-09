@@ -115,6 +115,7 @@ DOMAIN-SUFFIX,courier-push-apple.com.akadns.net,🍎 Apple APNs
 
 # Apple CND
 DOMAIN-SUFFIX,cdn-apple.com,🍎 Apple CN
+DOMAIN-SUFFIX,cdn.apple.com,🍎 Apple CN
 
 # 云上贵州
 DOMAIN-SUFFIX,apple.com.cn,🍎 Apple CN
@@ -129,6 +130,7 @@ DOMAIN-SUFFIX,time-macos.apple.com,🍎 Apple CN
 # App Store 下载软件
 DOMAIN-KEYWORD,iosapps,🍎 Apple CN
 
+DOMAIN-KEYWORD,itunes,🍎 Apple
 DOMAIN-KEYWORD,apple,🍎 Apple
 GEOSITE,apple,🍎 Apple
 
