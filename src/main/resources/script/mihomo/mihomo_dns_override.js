@@ -16,6 +16,7 @@ const NAMESERVER_POLICY_APPENDS = [
             '+.staging.kuaishou.com',
             '+.kwaitalk.com',
             '+.gifshow.com',
+            '+.internal',
         ],
         dns: ['172.22.235.199'],
         insertPosition: 'prepend',
@@ -36,6 +37,7 @@ const RULES_APPENDS = [
             'DOMAIN-SUFFIX,kwaitalk.com,DIRECT',
             'DOMAIN-SUFFIX,gifshow.com,DIRECT',
             'DOMAIN-SUFFIX,corp.kuaishou.com,DIRECT',
+            'DOMAIN-SUFFIX,internal,DIRECT',
             "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
             "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve"
         ],
