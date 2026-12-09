@@ -36,6 +36,8 @@ const RULES_APPENDS = [
             'DOMAIN-SUFFIX,kwaitalk.com,DIRECT',
             'DOMAIN-SUFFIX,gifshow.com,DIRECT',
             'DOMAIN-SUFFIX,corp.kuaishou.com,DIRECT',
+            "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+            "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve"
         ],
         insertPosition: 'prepend',
     },
