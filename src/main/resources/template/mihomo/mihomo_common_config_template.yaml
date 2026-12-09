@@ -23,14 +23,16 @@ dns:
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
+    - 114.114.114.114
+    - 180.76.76.76
   # 全局默认 DNS
   nameserver:
     - https://dns.google/dns-query
     - https://cloudflare-dns.com/dns-query
   # 用于解析节点的域名的服务器
   proxy-server-nameserver:
-    - 223.5.5.5
-    - 119.29.29.29
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
   # 指定域名使用指定的 DNS
   nameserver-policy:
     geosite:cn:
