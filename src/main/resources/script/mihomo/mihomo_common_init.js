@@ -329,55 +329,90 @@ function splitByQuality(proxies) {
   return { fallbackProxies, qualityProxies };
 }
 
-function addRegionGroups(groups, seenNames, proxies, groupName) {
+function addRegionQualityGroups(
+  groups,
+  seenNames,
+  proxies,
+  handled,
+  groupName,
+  qualityGroupName,
+) {
   for (const region of REGION_KEYWORDS) {
-    const members = proxies
-      .filter(({ name }) => matchesRegion(String(name || ''), region))
-      .map(({ name }) => name);
-    const name = groupName(region);
+    const regionalProxies = proxies.filter(({ name }) =>
+      matchesRegion(String(name || ''), region),
+    );
+    if (!regionalProxies.length) continue;
 
-    if (!members.length || seenNames.has(name)) continue;
-    groups.push(createRegionGroup(name, members));
-    seenNames.add(name);
+    for (const { name } of regionalProxies) handled.add(name);
+
+    const { fallbackProxies, qualityProxies } =
+      splitByQuality(regionalProxies);
+    const hasQualityGroups = QUALITY_KEYWORDS.some(
+      (quality) => qualityProxies.get(quality).length,
+    );
+    const addGroup = (name, members) => {
+      if (!members.length || seenNames.has(name)) return;
+      groups.push(
+        createRegionGroup(
+          name,
+          members.map((proxy) => proxy.name),
+        ),
+      );
+      seenNames.add(name);
+    };
+
+    addGroup(
+      groupName(region),
+      hasQualityGroups ? fallbackProxies : regionalProxies,
+    );
+
+    if (!hasQualityGroups) continue;
+    for (const quality of QUALITY_KEYWORDS) {
+      addGroup(
+        qualityGroupName(region, quality),
+        qualityProxies.get(quality),
+      );
+    }
   }
 }
 
-function buildAirportRegionGroups(groups, seenNames, proxies, airports, handled) {
+function buildAirportRegionGroups(
+  groups,
+  seenNames,
+  proxies,
+  airports,
+  handled,
+) {
   for (const airport of airports) {
     const airportProxies = proxies.filter(({ name }) =>
       containsKeyword(String(name || ''), airport),
     );
     if (!airportProxies.length) continue;
 
-    for (const { name } of airportProxies) handled.add(name);
-
-    const { fallbackProxies, qualityProxies } = splitByQuality(airportProxies);
-    const hasQualityGroups = QUALITY_KEYWORDS.some(
-      (quality) => qualityProxies.get(quality).length,
-    );
-
-    if (hasQualityGroups) {
-      for (const quality of QUALITY_KEYWORDS) {
-        addRegionGroups(
-          groups,
-          seenNames,
-          qualityProxies.get(quality),
-          (region) =>
-            `${region.flag}${airport}-[${quality}]${region.name}`,
-        );
-      }
-    }
-
-    addRegionGroups(
+    addRegionQualityGroups(
       groups,
       seenNames,
-      hasQualityGroups ? fallbackProxies : airportProxies,
+      airportProxies,
+      handled,
       (region) => `${region.flag}${airport}-${region.name}`,
+      (region, quality) =>
+        `${region.flag}${airport}-[${quality}]${region.name}`,
     );
   }
 }
 
-function buildQualityRegionGroups(groups, seenNames, proxies, handled) {
+function buildRegionLayerGroups(groups, seenNames, proxies, handled) {
+  addRegionQualityGroups(
+    groups,
+    seenNames,
+    proxies,
+    handled,
+    (region) => `${region.flag}${region.name}`,
+    (region, quality) => `${region.flag}[${quality}]${region.name}`,
+  );
+}
+
+function buildQualityOnlyGroups(groups, seenNames, proxies, handled) {
   for (const quality of QUALITY_KEYWORDS) {
     const matches = proxies.filter(({ name }) =>
       containsKeyword(String(name || ''), quality),
@@ -385,12 +420,15 @@ function buildQualityRegionGroups(groups, seenNames, proxies, handled) {
     if (!matches.length) continue;
 
     for (const { name } of matches) handled.add(name);
-    addRegionGroups(
-      groups,
-      seenNames,
-      matches,
-      (region) => `${region.flag}[${quality}]${region.name}`,
+    const name = `[${quality}]`;
+    if (seenNames.has(name)) continue;
+    groups.push(
+      createRegionGroup(
+        name,
+        matches.map((proxy) => proxy.name),
+      ),
     );
+    seenNames.add(name);
   }
 }
 
@@ -410,21 +448,21 @@ function buildRegionGroups(proxies) {
   const remainingAfterAirports = proxies.filter(
     ({ name }) => !handled.has(name),
   );
-  buildQualityRegionGroups(
+  buildRegionLayerGroups(
     groups,
     seenNames,
     remainingAfterAirports,
     handled,
   );
 
-  const remainingAfterQuality = proxies.filter(
+  const remainingAfterRegions = proxies.filter(
     ({ name }) => !handled.has(name),
   );
-  addRegionGroups(
+  buildQualityOnlyGroups(
     groups,
     seenNames,
-    remainingAfterQuality,
-    (region) => `${region.flag}${region.name}`,
+    remainingAfterRegions,
+    handled,
   );
 
   return groups;
