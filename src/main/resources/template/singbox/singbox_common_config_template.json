@@ -21,7 +21,9 @@
     { "tag": "手动选择","type": "selector", "outbounds": [ "示例节点" ], "default": "示例节点", "interrupt_exist_connections": true }
   ],
   "route": {
-    "rule_set": [ { "tag": "geosite-cn", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "initial_path": "rules/{tag}.srs", "update_interval": "1d" }, { "tag": "geoip-cn", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "initial_path": "rules/{tag}.srs", "update_interval": "1d" } ],
+    "rule_set": [
+      { "tag": "geosite-cn, geoip-cn", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "initial_path": "rules/{tag}.srs", "update_interval": "1d" }
+    ], 
     "rules": [
       { "rule_set": [ "geosite-cn" ], "action": "route", "outbound": "direct" },
       { "rule_set": [ "geoip-cn" ], "action": "route", "outbound": "direct" } ],
