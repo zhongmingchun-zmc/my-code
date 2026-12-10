@@ -19,7 +19,7 @@
   "outbounds": [{ "type": "selector", "tag": "手动选择", "outbounds": [], "default": "", "interrupt_exist_connections": true }],
   "routes": [],
   "http_clients": [
-    { "tag": "rule-set-download_http_client", "detour": "手动选择" }
+    { "tag": "rule-set-download-http-client", "detour": "手动选择" }
   ],
   "service": [
     {
