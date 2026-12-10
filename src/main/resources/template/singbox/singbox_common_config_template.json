@@ -17,13 +17,15 @@
     { "tag": "tun-in", "type": "tun", "address": [ "172.19.0.1/30", "fdfe:dcba:9876::1/126" ], "mtu": 1500, "auto_route": true, "strict_route": true, "dns_mode": "hijack" }
   ],
   "outbounds": [
+    { "tag": "direct" ,"type": "direct"},
     { "tag": "示例节点", "type": "vless", "server": "xxxx.xxxx.xyz", "server_port": 443, "uuid": "09584b5b-9e6b-46df-ab19-0d1b91b0b3f1", "tls": { "enabled": true, "server_name": "xxxx.xxxx.xyz", "insecure": false, "utls": { "enabled": true, "fingerprint": "safari" } }, "transport": { "type": "ws", "headers": { "Host": "xxxx.xxxx.xyz" }, "path": "/xxx/xx/x" } },
     { "tag": "手动选择","type": "selector", "outbounds": [ "示例节点" ], "default": "示例节点", "interrupt_exist_connections": true }
   ],
   "route": {
     "rule_set": [
-      { "tag": "geosite-cn, geoip-cn", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "initial_path": "rules/{tag}.srs", "update_interval": "1d" }
-    ], 
+      { "tag": ["geosite-cn"], "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "update_interval": "1d" },
+      { "tag": ["geoip-cn"], "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "update_interval": "1d" }
+    ],
     "rules": [
       { "rule_set": [ "geosite-cn" ], "action": "route", "outbound": "direct" },
       { "rule_set": [ "geoip-cn" ], "action": "route", "outbound": "direct" } ],
