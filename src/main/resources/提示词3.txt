@@ -1,0 +1,35 @@
+你是一个精通SingBox内核的开发者, 内核版本1.14.7, 你需要在我给你脚本的基础上, 继续编写脚本逻辑, 用于在SubStore中初始化SingBox的配置文件:
+
+// 引用substore中的singbox配置文件模板
+const templateUrl = 'http://xxxxxx';
+
+// 引用substore中的singbox类型的订阅节点
+const outboundsObjectUrl = 'http://xxxxxx';
+
+// 下载模板
+const {body: template} = await $substore.http.get({
+    url: SHARE_URL,
+});
+const config = JSON.parse(template);
+
+// 下载订阅节点
+const {body: outboundsObject} = await $substore.http.get({
+    url: outboundsObjectUrl,
+});
+const outboundsObj = JSON.parse(outboundsObject);
+
+// 将订阅节点写入到配置文件中
+config.outbounds = outboundsObj.outbounds;
+
+// 待补充逻辑
+
+// 输出最终的配置文件
+$content = JSON.stringify(config, null, 2);
+
+
+脚本代码风格要优雅, 脚本文件输出到当前工作区的代码仓库的这个目录下/Users/zhongmingchun/IdeaProjects/my-code/src/main/resources/script/singbox
+脚本的原始输入一个yaml的配置文件, 内容示例如下:
+
+
+/Users/zhongmingchun/IdeaProjects/my-code/src/main/resources/script/mihomo/mihomo_common_init.js
+这是我用于
