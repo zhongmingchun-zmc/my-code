@@ -17,43 +17,27 @@
     { "tag": "tun-in", "type": "tun", "address": [ "172.19.0.1/30", "fdfe:dcba:9876::1/126" ], "mtu": 1500, "auto_route": true, "strict_route": true, "dns_mode": "hijack" }
   ],
   "outbounds": [
-    { "type": "selector", "tag": "手动选择", "outbounds": [ "示例节点" ], "default": "示例节点", "interrupt_exist_connections": true },
-    { "tag": "示例节点", "type":"vless", "server": "xxxx.xxxx.xyz", "server_port": 443, "uuid": "09584b5b-9e6b-46df-ab19-0d1b91b0b3f1", "tls": { "enabled": true, "server_name": "xxxx.xxxx.xyz", "insecure": false, "utls": { "enabled": true, "fingerprint": "safari"}},"transport": { "type": "ws", "headers": { "Host": "xxxx.xxxx.xyz" }, "path": "/xxx/xx/x" } }
+    { "tag": "示例节点", "type": "vless", "server": "xxxx.xxxx.xyz", "server_port": 443, "uuid": "09584b5b-9e6b-46df-ab19-0d1b91b0b3f1", "tls": { "enabled": true, "server_name": "xxxx.xxxx.xyz", "insecure": false, "utls": { "enabled": true, "fingerprint": "safari" } }, "transport": { "type": "ws", "headers": { "Host": "xxxx.xxxx.xyz" }, "path": "/xxx/xx/x" } },
+    { "tag": "手动选择","type": "selector", "outbounds": [ "示例节点" ], "default": "示例节点", "interrupt_exist_connections": true }
   ],
   "route": {
-      "rule_set": {
-        "tag": [ "geosite-cn", "geoip-cn" ],
-        "type": "remote",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/{tag}.srs",
-        "http_client": "rule-set-download-http-client",
-        "initial_path": "rules/{tag}.srs",
-        "update_interval": "1d"
-      },
-      "rules": [
-        { "rule_set": [ "geosite-cn" ], "action": "route", "outbound": "direct" },
-        { "rule_set": [ "geoip-cn" ], "action": "route", "outbound": "direct" }
-      ],
-      "final": "手动选择",
-      "auto_detect_interface": true,
-      "default_http_client": "rule-set-download-http-client",
-      "default_domain_resolver": { "server": "dns-bootstrap" }
+    "rule_set": [ { "tag": "geosite-cn", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "initial_path": "rules/{tag}.srs", "update_interval": "1d" }, { "tag": "geoip-cn", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "initial_path": "rules/{tag}.srs", "update_interval": "1d" } ],
+    "rules": [
+      { "rule_set": [ "geosite-cn" ], "action": "route", "outbound": "direct" },
+      { "rule_set": [ "geoip-cn" ], "action": "route", "outbound": "direct" } ],
+    "final": "手动选择",
+    "auto_detect_interface": true,
+    "default_http_client": "rule-set-download-http-client",
+    "default_domain_resolver": { "server": "dns-bootstrap" }
   },
-  "http_clients": [ { "tag": "rule-set-download-http-client", "detour": "手动选择" } ],
-  "service": [
-    {
-      "type": "api",
-      "tag": "singbox-api",
-      "listen": "127.0.0.1",
-      "listen_port": 9095,
-      "secret": "",
-      "access_control_allow_origin": [ "*" ],
-      "access_control_allow_private_network": false,
-      "dashboard": { "enabled": true, "path": "./dashboard", "download_url": "https://github.com/SagerNet/sing-box-dashboard/archive/refs/heads/gh-pages.zip", "update_interval": "1d" }
-    }
+  "http_clients": [
+    { "tag": "rule-set-download-http-client", "detour": "手动选择" }
+  ],
+  "services": [
+    { "type": "api", "tag": "singbox-api", "listen": "127.0.0.1", "listen_port": 9095, "secret": "", "access_control_allow_origin": [ "*" ], "access_control_allow_private_network": false, "dashboard": { "enabled": true, "path": "./dashboard", "download_url": "https://github.com/SagerNet/sing-box-dashboard/archive/refs/heads/gh-pages.zip", "update_interval": "1d" } }
   ],
   "experimental": {
-    "clash_api": { "external_controller": "0.0.0.0:9090", "external_ui": "ui", "external_ui_download_url": "https://github.com/Zephyruso/zashboard/releases/latest/download/dist-cdn-fonts.zip", "external_ui_download_detour": "手动选择", "secret": "" },
+    "clash_api": { "external_controller": "127.0.0.1:9090", "external_ui": "ui", "external_ui_download_url": "https://github.com/Zephyruso/zashboard/releases/latest/download/dist-cdn-fonts.zip", "external_ui_download_detour": "手动选择", "secret": "" },
     "cache_file": { "enabled": true, "store_fakeip": true }
   }
 }
