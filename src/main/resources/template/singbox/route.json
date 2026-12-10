@@ -15,7 +15,7 @@
       { "rule_set": [ "geosite-oracle" ], "action": "route", "outbound": "🅾️ Oracle" },
       { "rule_set": [ "geosite-github" ], "action": "route", "outbound": "🐙 GitHub" },
       { "domain_suffix": [ "push.apple.com", "push-apple.com", "courier-push-apple.com", "courier-push-apple.com.akadns.net" ], "action": "route", "outbound": "🍎 Apple APNs" },
-      { "domain_suffix": [ "apple.com.cn", "cdn-apple.com", "icloud.com.cn", "icloud-content.com.cn", "icloud.net.cn", "time.apple.com", "time-macos.apple.com" ], "action": "route", "outbound": "🍎 Apple CN" },
+      { "domain_suffix": [ "cdn.apple.com", "cdn-apple.com", "apple.com.cn", "icloud.com.cn", "icloud-content.com.cn", "icloud.net.cn", "time.apple.com", "time-macos.apple.com" ], "action": "route", "outbound": "🍎 Apple CN" },
       { "domain_keyword": [ "iosapps" ], "action": "route", "outbound": "🍎 Apple CN" },
       { "domain_keyword": [ "apple" ], "action": "route", "outbound": "🍎 Apple" },
       { "rule_set": [ "geosite-microsoft" ], "action": "route", "outbound": "💻 Microsoft" },
