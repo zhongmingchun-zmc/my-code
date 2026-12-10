@@ -510,7 +510,7 @@ function buildProxyGroups(proxies) {
       : ENTRY_GROUP,
   }));
 
-  return [entryGroup, directGroup, manualGroup, ...regionGroups, ...policyGroups];
+  return [entryGroup, directGroup, manualGroup, ...policyGroups, ...regionGroups];
 }
 
 function yamlFlowString(value) {
