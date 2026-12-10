@@ -2,19 +2,22 @@
   "log": { "level": "info", "timestamp": true },
   "dns": {
     "servers": [
+      { "tag": "dns-local", "type": "local" },
       { "tag": "dns-bootstrap", "type": "udp", "server": "223.5.5.5" },
-      { "tag": "dns-cn", "detour": "direct", "type": "https", "server": "dns.alidns.com", "path": "/dns-query", "domain_resolver": { "server": "dns-bootstrap" }, "tls": { "enabled": true, "server_name": "dns.alidns.com" } },
-      { "tag": "dns-google", "detour": "手动选择", "type": "https", "server": "dns.google", "path": "/dns-query", "domain_resolver": { "server": "dns-bootstrap" }, "tls": { "enabled": true, "server_name": "dns.google" } }
+      { "tag": "dns-cn", "type": "https", "server": "dns.alidns.com", "path": "/dns-query", "domain_resolver": { "server": "dns-bootstrap" }, "tls": { "enabled": true, "server_name": "dns.alidns.com" } },
+      { "tag": "dns-google", "detour": "手动选择", "type": "https", "server": "dns.google", "path": "/dns-query", "domain_resolver": { "server": "dns-bootstrap" }, "tls": { "enabled": true, "server_name": "dns.google" } },
+      { "tag": "fake-ip-dns-server", "type": "fakeip", "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18" }
     ],
     "rules": [
-      { "rule_set": "geosite-cn", "action": "route", "server": "dns-cn" }
+      { "preferred_by": [ "dns-local" ], "action": "route", "server": "dns-local" },
+      { "rule_set": "geosite-cn", "action": "route", "server": "dns-cn" },
+      { "query_type": [ "A", "AAAA" ], "action": "route", "server": "dns-fakeip" }
     ],
     "final": "dns-google",
     "strategy": "prefer_ipv4",
     "reverse_mapping": true
   },
   "inbounds": [
-    { "tag": "mixed-in", "type": "mixed", "listen": "127.0.0.1", "listen_port": 7890 },
     { "tag": "tun-in", "type": "tun", "address": [ "172.19.0.1/30", "fdfe:dcba:9876::1/126" ], "mtu": 1500, "auto_route": true, "strict_route": true, "dns_mode": "hijack" }
   ],
   "outbounds": [
@@ -48,6 +51,6 @@
   ],
   "experimental": {
     "clash_api": { "external_controller": "127.0.0.1:9090", "external_ui": "ui", "external_ui_download_url": "https://github.com/Zephyruso/zashboard/releases/latest/download/dist-cdn-fonts.zip", "external_ui_download_detour": "手动选择", "secret": "" },
-    "cache_file": { "enabled": true }
+    "cache_file": { "enabled": true, "store_fakeip": true }
   }
 }
