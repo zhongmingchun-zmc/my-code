@@ -17,7 +17,22 @@
     { "tag": "tun-in", "type": "tun", "address": [ "172.19.0.1/30", "fdfe:dcba:9876::1/126" ], "mtu": 1500, "auto_route": true, "strict_route": true, "dns_mode": "hijack" }
   ],
   "outbounds": [{ "type": "selector", "tag": "手动选择", "outbounds": [], "default": "", "interrupt_exist_connections": true }],
-  "routes": [],
+  "routes": [
+    {
+      "rule_set": {
+        "tag": [ "geosite-cn" ],
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/{tag}.srs",
+        "http_client": "rule-set-download-http-client",
+        "initial_path": "rules/{tag}.srs",
+        "update_interval": "1d"
+      }
+    },
+    {
+      "rules": []
+    }
+  ],
   "http_clients": [
     { "tag": "rule-set-download-http-client", "detour": "手动选择" }
   ],
