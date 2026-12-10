@@ -1,4 +1,3 @@
 {
-  "level": "info",
-  "timestamp": true
+  "log" : { "level": "info", "timestamp": true }
 }

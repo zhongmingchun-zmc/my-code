@@ -1,4 +1,5 @@
 你是一个精通SingBox内核的开发者, 内核版本1.14.7, 你需要在我给你脚本的基础上, 继续编写脚本逻辑, 用于在SubStore中初始化SingBox的配置文件:
+脚本代码风格要优雅, 脚本文件输出到当前工作区的代码仓库的这个目录下/Users/zhongmingchun/IdeaProjects/my-code/src/main/resources/script/singbox
 
 // 引用substore中的singbox配置文件模板
 const templateUrl = 'http://xxxxxx';
@@ -21,15 +22,270 @@ const outboundsObj = JSON.parse(outboundsObject);
 // 将订阅节点写入到配置文件中
 config.outbounds = outboundsObj.outbounds;
 
-// 待补充逻辑
+// 需要你补充的逻辑
 
 // 输出最终的配置文件
 $content = JSON.stringify(config, null, 2);
 
+template最终下载下来是这个文件: /Users/zhongmingchun/IdeaProjects/my-code/src/main/resources/template/singbox/singbox_common_config_template.json
 
-脚本代码风格要优雅, 脚本文件输出到当前工作区的代码仓库的这个目录下/Users/zhongmingchun/IdeaProjects/my-code/src/main/resources/script/singbox
-脚本的原始输入一个yaml的配置文件, 内容示例如下:
+outboundsObject下载下来是这样的:
+{
+  "outbounds": [
+    {
+          "tag": "良心云 | 🇭🇰香港高速02|BGP|CMCU",
+          "type": "vless",
+          "server": "xxxx.xyz",
+          "server_port": 443,
+          "uuid": "09584b5b-9e6b-46df-ab19-0d1b91b0b3f1",
+          "tls": {
+            "enabled": true,
+            "server_name": "xxxx.xyz",
+            "insecure": false,
+            "reality": {
+              "enabled": true,
+              "public_key": "xxxxxx",
+              "short_id": "xxx"
+            },
+            "utls": {
+              "enabled": true,
+              "fingerprint": "safari"
+            }
+          },
+          "flow": "xtls-rprx-vision"
+        }
+  ]
+}
 
+你需要补充的逻辑是:
 
-/Users/zhongmingchun/IdeaProjects/my-code/src/main/resources/script/mihomo/mihomo_common_init.js
-这是我用于
+1.第一步:
+构造地区节点组:
+按照"机场关键词"和"地区关键字"和"质量关键词"的顺序, 构建地区节点组
+定义一个机场名称关键词列表: ["良心云", "老狗"]
+定义一个地区关键词列表: 【flag: "🇭🇰", name: "香港", keywords: ["香港", "HK", "Hong Kong"]}, 例如: "🇭🇰良心云-香港"
+定义一个质量关键词列表, 比如["精品", "优选", "经济"]
+如果机场关键词为空或者匹配不到, 就跳过进入下一层地区关键词匹配, 如果能匹配到再进一步按照质量关键词匹配, 例如这个构建结果:
+地区节点组构建出来的就是这样的,
+        "🇭🇰良心云-香港",
+        "🇯🇵良心云-日本",
+        "🇸🇬良心云-新加坡",
+        "🇹🇼良心云-台湾",
+        "🇺🇸良心云-美国",
+        "🇬🇧良心云-英国",
+        "🇭🇰老狗-[优选]香港",
+        "🇯🇵老狗-[精品]日本",
+        "🇯🇵老狗-[优选]日本",
+        "🇸🇬老狗-[优选]新加坡",
+        "🇹🇼老狗-[优选]台湾",
+        "🇺🇸老狗-[精品]美国",
+        "🇺🇸老狗-[精品][住宅]美国",
+        "🇺🇸老狗-[经济]美国",
+        "🇺🇸老狗-[经济][住宅]美国",
+        "🇨🇦老狗-[精品]加拿大",
+        "🇳🇱老狗-[精品]荷兰",
+        "🇵🇭老狗-[优选]菲律宾"
+
+比如: "🇭🇰良心云-香港"的成员:
+{
+      "type": "urltest",
+      "tag": "🇭🇰良心云-香港",
+      "outbounds": [
+        "良心云 | 🇭🇰香港高速01|BGP|CMCU",
+        "良心云 | 🇭🇰香港高速02|BGP|CMCU",
+        "良心云 | 🇭🇰香港高速03|BGP|CMCU",
+        "良心云 | 🇭🇰香港高速04|BGP|CMCU",
+        "良心云 | 🇭🇰香港高速05|BGP|CMCU"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "1d",
+      "tolerance": 50,
+      "interrupt_exist_connections": true
+}
+再比如"🇭🇰老狗-[优选]香港"的结果:
+{
+      "type": "urltest",
+      "tag": "🇭🇰老狗-[优选]香港",
+      "outbounds": [
+        "老狗 | 🇭🇰 [优选]香港-H1-56",
+        "老狗 | 🇭🇰 [优选]香港-H1-57",
+        "老狗 | 🇭🇰 [优选]香港-H1-58",
+        "老狗 | 🇭🇰 [优选]香港-H1-59",
+        "老狗 | 🇭🇰 [优选]香港-H1-60",
+        "老狗 | 🇭🇰 [优选]香港-H1-166",
+        "老狗 | 🇭🇰 [优选]香港-H1-167",
+        "老狗 | 🇭🇰 [优选]香港-H1-168",
+        "老狗 | 🇭🇰 [优选]香港-H1-169",
+        "老狗 | 🇭🇰 [优选]香港-H1-170",
+        "老狗 | 🇭🇰 [优选]香港-H1-171",
+        "老狗 | 🇭🇰 [优选]香港-H1-172",
+        "老狗 | 🇭🇰 [优选]香港-H1-173",
+        "老狗 | 🇭🇰 [优选]香港-H1-174",
+        "老狗 | 🇭🇰 [优选]香港-H1-175",
+        "老狗 | 🇭🇰 [优选]香港-H1-176",
+        "老狗 | 🇭🇰 [优选]香港-H1-177",
+        "老狗 | 🇭🇰 [优选]香港-H1-178",
+        "老狗 | 🇭🇰 [优选]香港-H1-179",
+        "老狗 | 🇭🇰 [优选]香港-H1-180"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "1d",
+      "tolerance": 50,
+      "interrupt_exist_connections": true
+}
+
+2.第二步:
+按照顺序构建分流策略组和节点组, 分流策略组的类型全为selector, 有这些: 🤖 AI, ▶️ YouTube, 🎵 TikTok, 🎬 Netflix, 🔎 Google, 🅾️ Oracle, 🐙 GitHub, 🍎 Apple CN, 🍎 Apple APNs, 🍎 Apple, 💻 Microsoft, ✈️ Telegram, 🐦 Twitter/X, 📘 Meta, 🎮 Steam CN, 🎮 Steam, 🛍️ Ubisoft Store, 🎮 Ubisoft, 🕹️ PlayStation CN, 🕹️ PlayStation, ⏱️ SpeedTest,  🛰️ DNS & IP Test, ☁️ CDN, 🌐 Foreign, 🇨🇳 CN, 🏁 Final；
+然后:
+①构建主入口组: "🚀 Proxy", 类型 selector, 包含 [➡️直连, 🎛️ 手动选择, REJECT, 所有地区节点组];
+
+②构建直连组, 直连节点, "🎛️ 手动选择"组, REJECT节点:
+"➡️ 直连", 类型 url-test, url: 'https://www.baidu.com', 测速间隔: 1d, outbounds: [ direct ]
+直连节点: { tag": "DIRECT", "type": "direct" }
+拒绝节点: { tag": "REJECT", "type": "block" };
+手动选择组: "🎛️ 手动选择", 类型 selector, 包含所有节点, 直接从下载的"const outboundsObj = JSON.parse(outboundsObject)"中取得所有节点的tag
+③填充策略组的成员: 填充固定的公共组成员格式: 🚀 Proxy, ➡️直连, 🎛️ 手动选择, REJECT, 所有地区节点组, 填充结果案例:
+{
+      "tag": "🚀 Proxy",
+      "type": "selector",
+      "outbounds": [
+        "➡️直连",
+        "🎛️ 手动选择",
+        "REJECT",
+        "🇭🇰良心云-香港",
+        "🇯🇵良心云-日本",
+        "🇸🇬良心云-新加坡",
+        "🇹🇼良心云-台湾",
+        "🇺🇸良心云-美国",
+        "🇬🇧良心云-英国",
+        "🇭🇰老狗-[优选]香港",
+        "🇯🇵老狗-[精品]日本",
+        "🇯🇵老狗-[优选]日本",
+        "🇸🇬老狗-[优选]新加坡",
+        "🇹🇼老狗-[优选]台湾",
+        "🇺🇸老狗-[精品]美国",
+        "🇺🇸老狗-[精品][住宅]美国",
+        "🇺🇸老狗-[经济]美国",
+        "🇺🇸老狗-[经济][住宅]美国",
+        "🇨🇦老狗-[精品]加拿大",
+        "🇳🇱老狗-[精品]荷兰",
+        "🇵🇭老狗-[优选]菲律宾"
+      ],
+      "default": "🎛️ 手动选择",
+      "interrupt_exist_connections": true
+    }
+{
+      "type": "selector",
+      "tag": "🐙 GitHub",
+      "outbounds": [
+        "🚀 Proxy",
+        "➡️直连",
+        "🎛️ 手动选择",
+        "REJECT",
+        "🇭🇰良心云-香港",
+        "🇯🇵良心云-日本",
+        "🇸🇬良心云-新加坡",
+        "🇹🇼良心云-台湾",
+        "🇺🇸良心云-美国",
+        "🇬🇧良心云-英国",
+        "🇭🇰老狗-[优选]香港",
+        "🇯🇵老狗-[精品]日本",
+        "🇯🇵老狗-[优选]日本",
+        "🇸🇬老狗-[优选]新加坡",
+        "🇹🇼老狗-[优选]台湾",
+        "🇺🇸老狗-[精品]美国",
+        "🇺🇸老狗-[精品][住宅]美国",
+        "🇺🇸老狗-[经济]美国",
+        "🇺🇸老狗-[经济][住宅]美国",
+        "🇨🇦老狗-[精品]加拿大",
+        "🇳🇱老狗-[精品]荷兰",
+        "🇵🇭老狗-[优选]菲律宾"
+      ],
+      "default": "🚀 Proxy",
+      "interrupt_exist_connections": true
+}
+⑤设置策略组的默认选择成员:
+"🚀 Proxy"这个组默认选择"🎛️ 手动选择",
+[🍎 Apple CN", 🎮 Steam CN, 🎮 Ubisoft, 🕹️ PlayStation CN, ⏱️ SpeedTest, 🇨🇳 CN, 🏁 Final]这些组默认选择的成员是"➡️ 直连"
+其他的组都选中"🚀 Proxy"
+
+3.第三步:定义一个不走dns.rules的追加列表, 比如:
+[
+      {
+        "domain_suffix": [
+          "test01.com"
+        ],
+        "action": "route",
+        "server": "dns-cn"
+      }
+],
+这份DNSPolicyRules整体直接插入到{ "rule_set": "geosite-cn", "action": "route", "server": "dns-cn" }的前一个索引, 最终的dns.rules示例:
+    "rules": [
+      { "preferred_by": [ "dns-local" ], "action": "route", "server": "dns-local" },
+      { "domain_suffix": "test01.com", "action": "route", "server": "dns-cn" },
+      { "rule_set": "geosite-cn", "action": "route", "server": "dns-cn" },
+      { "query_type": [ "A", "AAAA" ], "action": "route", "server": "dns-fakeip" }
+    ]
+
+4.第四步: 覆写route
+构建分流规则 + 规则集:
+将这些规则定义为一个数组对象, 然后直接整体替换原始的route对象
+[
+  { "action": "sniff" },
+  { "clash_mode": "Direct", "action": "route", "outbound": "direct" },
+  { "clash_mode": "Global", "action": "route", "outbound": "手动选择" },
+  { "ip_is_private": true, "action": "route", "outbound": "direct" },
+  { "rule_set": [ "geosite-category-ai-!cn" ], "action": "route", "outbound": "🤖 AI" },
+  { "rule_set": [ "geosite-youtube" ], "action": "route", "outbound": "▶️ YouTube" },
+  { "rule_set": [ "geosite-tiktok" ], "action": "route", "outbound": "🎵 TikTok" },
+  { "rule_set": [ "geosite-netflix" ], "action": "route", "outbound": "🎬 Netflix" },
+  { "rule_set": [ "geoip-netflix" ], "action": "route", "outbound": "🎬 Netflix" },
+  { "rule_set": [ "geosite-google" ], "action": "route", "outbound": "🔎 Google" },
+  { "rule_set": [ "geoip-google" ], "action": "route", "outbound": "🔎 Google" },
+  { "rule_set": [ "geosite-oracle" ], "action": "route", "outbound": "🅾️ Oracle" },
+  { "rule_set": [ "geosite-github" ], "action": "route", "outbound": "🐙 GitHub" },
+  { "domain_suffix": [ "push.apple.com", "push-apple.com", "courier-push-apple.com", "courier-push-apple.com.akadns.net" ], "action": "route", "outbound": "🍎 Apple APNs" },
+  { "domain_suffix": [ "apple.com.cn", "cdn-apple.com", "icloud.com.cn", "icloud-content.com.cn", "icloud.net.cn", "time.apple.com", "time-macos.apple.com" ], "action": "route", "outbound": "🍎 Apple CN" },
+  { "domain_keyword": [ "iosapps" ], "action": "route", "outbound": "🍎 Apple CN" },
+  { "domain_keyword": [ "apple" ], "action": "route", "outbound": "🍎 Apple" },
+  { "rule_set": [ "geosite-microsoft" ], "action": "route", "outbound": "💻 Microsoft" },
+  { "rule_set": [ "geosite-telegram" ], "action": "route", "outbound": "✈️ Telegram" },
+  { "rule_set": [ "geoip-telegram" ], "action": "route", "outbound": "✈️ Telegram" },
+  { "ip_cidr": [ "91.105.192.0/23", "91.108.4.0/22", "91.108.8.0/22", "91.108.12.0/22", "91.108.16.0/22", "91.108.20.0/22", "91.108.56.0/22", "149.154.160.0/20", "185.76.151.0/24", "2001:67c:4e8::/48", "2001:b28:f23c::/48", "2001:b28:f23d::/48", "2001:b28:f23f::/48", "2a0a:f280::/32" ], "action": "route", "outbound": "✈️ Telegram" },
+  { "rule_set": [ "geosite-twitter" ], "action": "route", "outbound": "🐦 Twitter" },
+  { "rule_set": [ "geoip-twitter" ], "action": "route", "outbound": "🐦 Twitter" },
+  { "rule_set": [ "geosite-meta" ], "action": "route", "outbound": "📘 Meta" },
+  { "rule_set": [ "geoip-facebook" ], "action": "route", "outbound": "📘 Meta" },
+  { "domain": [ "steamcdn-a.akamaihd.net" ], "action": "route", "outbound": "🎮 Steam CN" },
+  { "domain_suffix": [ "steamcontent.com", "steamserver.net", "oss-accelerate.aliyuncs.com" ], "action": "route", "outbound": "🎮 Steam CN" },
+  { "domain_keyword": [ "steam" ], "action": "route", "outbound": "🎮 Steam" },
+  { "domain": [ "store.ubi.com", "store.ubisoft.com", "store-sessions.ecom.ubi.com" ], "action": "route", "outbound": "🛍️ Ubisoft Store" },
+  { "domain_keyword": [ "uplay-savegames" ], "action": "route", "outbound": "🛍️ Ubisoft Store" },
+  { "domain_keyword": [ "ubi", "ubisoft" ], "action": "route", "outbound": "🎮 Ubisoft" },
+  { "domain": [ "ena.net.playstation.net" ], "action": "route", "outbound": "🕹️ PlayStation CN" },
+  { "domain_suffix": [ "stun.playstation.net" ], "action": "route", "outbound": "🕹️ PlayStation CN" },
+  { "domain_regex": [ "^stun\\..*\\.playstation\\.net$" ], "action": "route", "outbound": "🕹️ PlayStation CN" },
+  { "domain_keyword": [ "playstation" ], "action": "route", "outbound": "🕹️ PlayStation" },
+  { "rule_set": [ "geosite-speedtest" ], "action": "route", "outbound": "⏱️ SpeedTest" },
+  { "domain_keyword": [ "speedtest" ], "action": "route", "outbound": "⏱️ SpeedTest" },
+  { "domain_suffix": [ "browserleaks.com", "browserleaks.org", "dnsleaktest.com", "dnsleak.com", "ipleak.net", "whoer.net", "dnscheck.tools" ], "action": "route", "outbound": "🛰️ DNS & IP Test" },
+  { "domain_keyword": [ "browserleaks" ], "action": "route", "outbound": "🛰️ DNS & IP Test" },
+  { "domain_suffix": [ "ip.sb", "ipwho.is", "ipapi.is" ], "action": "route", "outbound": "🛰️ DNS & IP Test" },
+  { "domain_suffix": [ "akamai.net", "akamaihd.net", "akamaized.net", "akamaiedge.net", "edgekey.net", "edgesuite.net", "cloudflare.com", "cloudflare.net", "cloudfront.net", "fastly.net", "fastlylb.net", "jsdelivr.net", "unpkg.com", "bunnycdn.com", "bunny.net", "b-cdn.net", "azureedge.net", "msecnd.net", "cloudinary.com", "imgix.net", "kxcdn.com", "stackpathdns.com", "stackpathcdn.com", "bootstrapcdn.com", "incapsula.com", "impervadns.net", "sucuri.net", "netlify.app", "netlify.com", "vercel.app", "vercel.com", "now.sh", "cdn77.org", "hwcdn.net" ], "action": "route", "outbound": "☁️ CDN" },
+  { "rule_set": [ "geosite-geolocation-!cn" ], "action": "route", "outbound": "🌐 Foreign" },
+  { "rule_set": [ "geosite-cn" ], "action": "route", "outbound": "🇨🇳 CN" },
+  { "rule_set": [ "geoip-cn" ], "action": "route", "outbound": "🇨🇳 CN" }
+],
+"rule_set": [
+  { "tag": [ "geosite-category-ai-!cn", "geosite-youtube", "geosite-tiktok", "geosite-netflix", "geosite-google", "geosite-oracle", "geosite-github", "geosite-microsoft", "geosite-telegram", "geosite-twitter", "geosite-meta", "geosite-speedtest", "geosite-geolocation-!cn", "geosite-cn" ], "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "update_interval": "1d" },
+  { "tag": "geoip-cn", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/{tag}.srs", "http_client": "rule-set-download-http-client", "update_interval": "1d" },
+  { "tag": "geoip-netflix", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/srs/netflix.srs", "http_client": "rule-set-download-http-client", "update_interval": "1d" },
+  { "tag": "geoip-google", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/srs/google.srs", "http_client": "rule-set-download-http-client", "update_interval": "1d" },
+  { "tag": "geoip-telegram", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/srs/telegram.srs", "http_client": "rule-set-download-http-client", "update_interval": "1d" },
+  { "tag": "geoip-twitter", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/srs/twitter.srs", "http_client": "rule-set-download-http-client", "update_interval": "1d" },
+  { "tag": "geoip-facebook", "type": "remote", "format": "binary", "url": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/srs/facebook.srs", "http_client": "rule-set-download-http-client", "update_interval": "1d" }
+],
+"final": "🏁 Final",
+"auto_detect_interface": true,
+"default_http_client": "rule-set-download-http-client",
+"default_domain_resolver": "dns-cn"

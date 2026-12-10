@@ -1,9 +1,0 @@
-[
-  {
-    "type": "selector",
-    "tag": "手动选择",
-    "outbounds": [],
-    "default": "",
-    "interrupt_exist_connections": true
-  }
-]
