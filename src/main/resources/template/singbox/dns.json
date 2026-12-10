@@ -10,7 +10,7 @@
     "rules": [
       { "preferred_by": [ "dns-local" ], "action": "route", "server": "dns-local" },
       { "rule_set": "geosite-cn", "action": "route", "server": "dns-cn" },
-      { "query_type": [ "A", "AAAA" ], "action": "route", "server": "dns-fakeip" }
+      { "query_type": [ "A", "AAAA" ], "action": "route", "server": "fake-ip-dns-server" }
     ],
     "final": "dns-google",
     "strategy": "prefer_ipv4",

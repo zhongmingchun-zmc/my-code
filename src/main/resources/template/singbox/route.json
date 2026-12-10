@@ -2,9 +2,9 @@
   "route": {
     "rules": [
       { "action": "sniff" },
-      { "clash_mode": "Direct", "action": "route", "outbound": "direct" },
-      { "clash_mode": "Global", "action": "route", "outbound": "手动选择" },
-      { "ip_is_private": true, "action": "route", "outbound": "direct" },
+      { "clash_mode": "Direct", "action": "route", "outbound": "DIRECT" },
+      { "clash_mode": "Global", "action": "route", "outbound": "🏁 Final" },
+      { "ip_is_private": true, "action": "route", "outbound": "DIRECT" },
       { "rule_set": [ "geosite-category-ai-!cn" ], "action": "route", "outbound": "🤖 AI" },
       { "rule_set": [ "geosite-youtube" ], "action": "route", "outbound": "▶️ YouTube" },
       { "rule_set": [ "geosite-tiktok" ], "action": "route", "outbound": "🎵 TikTok" },
@@ -22,8 +22,8 @@
       { "rule_set": [ "geosite-telegram" ], "action": "route", "outbound": "✈️ Telegram" },
       { "rule_set": [ "geoip-telegram" ], "action": "route", "outbound": "✈️ Telegram" },
       { "ip_cidr": [ "91.105.192.0/23", "91.108.4.0/22", "91.108.8.0/22", "91.108.12.0/22", "91.108.16.0/22", "91.108.20.0/22", "91.108.56.0/22", "149.154.160.0/20", "185.76.151.0/24", "2001:67c:4e8::/48", "2001:b28:f23c::/48", "2001:b28:f23d::/48", "2001:b28:f23f::/48", "2a0a:f280::/32" ], "action": "route", "outbound": "✈️ Telegram" },
-      { "rule_set": [ "geosite-twitter" ], "action": "route", "outbound": "🐦 Twitter" },
-      { "rule_set": [ "geoip-twitter" ], "action": "route", "outbound": "🐦 Twitter" },
+      { "rule_set": [ "geosite-twitter" ], "action": "route", "outbound": "🐦 Twitter/X" },
+      { "rule_set": [ "geoip-twitter" ], "action": "route", "outbound": "🐦 Twitter/X" },
       { "rule_set": [ "geosite-meta" ], "action": "route", "outbound": "📘 Meta" },
       { "rule_set": [ "geoip-facebook" ], "action": "route", "outbound": "📘 Meta" },
       { "domain": [ "steamcdn-a.akamaihd.net" ], "action": "route", "outbound": "🎮 Steam CN" },
