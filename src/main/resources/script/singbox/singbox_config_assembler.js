@@ -15,7 +15,7 @@
  *
  * 步骤：
  * 1. 按 log → dns → inbounds → outbounds → route → http_clients → services → experimental 组装
- * 2. 覆写 outbounds：地区节点组 → 分流策略组 → 主入口组 → 直连/手动/拒绝
+ * 2. 覆写 outbounds：主入口组 → 直连组 → 手动选择组 → 直连/拒绝节点 → 分流策略组 → 地区节点组 → 节点
  * 3. 校验出站、DNS 服务器、HTTP 客户端引用是否都已定义
  * 4. 格式化输出
  */
@@ -23,16 +23,16 @@
 // ───────────────────────── 远程片段 ─────────────────────────
 
 const SECTION_URLS = {
-  log: 'http://xxxxxx/log',
-  dns: 'http://xxxxxx/dns',
-  inbounds: 'http://xxxxxx/inbounds',
-  route: 'http://xxxxxx/route',
-  http_clients: 'http://xxxxxx/http_clients',
-  services: 'http://xxxxxx/services',
-  experimental: 'http://xxxxxx/experimental',
+  log: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_log',
+  dns: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_dns',
+  inbounds: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_inbounds',
+  route: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_route',
+  http_clients: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_http_clients',
+  services: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_services',
+  experimental: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_experimental',
 };
 
-const OUTBOUNDS_URL = 'http://xxxxxx/outbounds';
+const OUTBOUNDS_URL = 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_outbounds';
 
 // ───────────────────────── 分组命名 ─────────────────────────
 
@@ -121,6 +121,8 @@ const REGION_TEST_URL = 'https://www.gstatic.com/generate_204';
 const DIRECT_TEST_URL = 'https://www.baidu.com';
 const TEST_INTERVAL = '1d';
 const TEST_TOLERANCE = 50;
+// urltest 要求 interval <= idle_timeout，idle_timeout 默认 30m，必须显式抬高
+const TEST_IDLE_TIMEOUT = '1d';
 
 // ───────────────────────── 基础工具 ─────────────────────────
 
@@ -333,6 +335,7 @@ function createRegionGroup(tag, nodes) {
     url: REGION_TEST_URL,
     interval: TEST_INTERVAL,
     tolerance: TEST_TOLERANCE,
+    idle_timeout: TEST_IDLE_TIMEOUT,
     interrupt_exist_connections: true,
   };
 }
@@ -433,11 +436,12 @@ function createDirectGroup() {
     outbounds: [DIRECT_NODE],
     url: DIRECT_TEST_URL,
     interval: TEST_INTERVAL,
+    idle_timeout: TEST_IDLE_TIMEOUT,
   };
 }
 
 /**
- * 覆写 outbounds：策略组 → 主入口组 → 直连/手动/拒绝 → 地区组 → 节点。
+ * 覆写 outbounds：主入口组 → 直连组 → 手动选择组 → 直连/拒绝节点 → 策略组 → 地区组 → 节点。
  */
 function buildOutbounds(nodes) {
   const regionGroups = buildRegionGroups(nodes);
@@ -445,7 +449,6 @@ function buildOutbounds(nodes) {
   const nodeTags = nodes.map((node) => node.tag);
 
   return [
-    ...buildPolicyGroups(regionGroupTags),
     createSelector(
       PROXY_GROUP,
       [DIRECT_GROUP, MANUAL_GROUP, REJECT_NODE, ...regionGroupTags],
@@ -455,6 +458,7 @@ function buildOutbounds(nodes) {
     createSelector(MANUAL_GROUP, nodeTags),
     { type: 'direct', tag: DIRECT_NODE },
     { type: 'block', tag: REJECT_NODE },
+    ...buildPolicyGroups(regionGroupTags),
     ...regionGroups,
     ...nodes,
   ];
