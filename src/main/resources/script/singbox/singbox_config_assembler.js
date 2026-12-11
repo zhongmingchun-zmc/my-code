@@ -248,22 +248,6 @@ function matchesRegion(tag, region) {
 }
 
 /**
- * 提取节点名中的方括号标签，保持出现顺序。
- */
-function extractQualityTags(tag) {
-  const tags = [];
-  const pattern = /\[([^[\]]+)\]/g;
-  let match = pattern.exec(tag);
-
-  while (match !== null) {
-    tags.push(match[1].trim());
-    match = pattern.exec(tag);
-  }
-
-  return tags;
-}
-
-/**
  * 质量标签的排序优先级：命中质量关键词的排在前面，并按关键词声明顺序排列。
  */
 function qualityRank(tags) {
@@ -276,13 +260,15 @@ function qualityRank(tags) {
 }
 
 /**
- * 按方括号标签组合分桶，例如 [精品] 与 [精品][住宅] 分属两组。
+ * 只按配置的质量关键词分桶，其他方括号标签不参与质量筛选。
  */
 function groupByQuality(nodes) {
   const buckets = new Map();
 
   nodes.forEach((node) => {
-    const tags = extractQualityTags(node.tag);
+    const tags = QUALITY_KEYWORDS.filter((quality) =>
+      containsKeyword(node.tag, quality),
+    );
     const label = tags.map((tag) => `[${tag}]`).join('');
 
     if (!buckets.has(label)) {
