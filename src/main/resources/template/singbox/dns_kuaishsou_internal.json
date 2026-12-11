@@ -1,0 +1,23 @@
+{
+  "dns": {
+    "servers": [
+      { "tag": "dns-local", "type": "local" },
+      { "tag": "dns-bootstrap", "type": "udp", "server": "223.5.5.5" },
+      { "tag": "dns-ali", "type": "https", "server": "dns.alidns.com", "path": "/dns-query", "domain_resolver": { "server": "dns-bootstrap" }, "tls": { "enabled": true, "server_name": "dns.alidns.com" } },
+      { "tag": "dns-google", "detour": "🚀 Proxy", "type": "https", "server": "dns.google", "path": "/dns-query", "domain_resolver": { "server": "dns-bootstrap" }, "tls": { "enabled": true, "server_name": "dns.google" } },
+      { "tag": "fake-ip-dns-server", "type": "fakeip", "inet4_range": "198.18.0.0/15" }
+    ],
+    "rules": [
+      { "preferred_by": [ "dns-local" ], "action": "route", "server": "dns-local" },
+      { "domain_suffix": [ ".internal", "corp.kuaishou.com", "corp.kuaishou.com.rpz", "prt.kuaishou.com", "staging.kuaishou.com", "gifshow.com", "kwaitalk.com" ], "action": "route", "server": "dns-local" },
+      { "clash_mode": "Global", "query_type": [ "A", "AAAA" ], "action": "route", "server": "fake-ip-dns-server" },
+      { "clash_mode": "Direct", "action": "route", "server": "dns-ali" },
+      { "rule_set": "geosite-cn", "action": "route", "server": "dns-ali" },
+      { "query_type": [ "HTTPS" ], "action": "route", "server": "dns-google" },
+      { "query_type": [ "A", "AAAA" ], "action": "route", "server": "fake-ip-dns-server" }
+    ],
+    "final": "dns-google",
+    "strategy": "ipv4_only",
+    "reverse_mapping": true
+  }
+}

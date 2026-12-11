@@ -10,7 +10,6 @@
     "rules": [
       { "preferred_by": [ "dns-local" ], "action": "route", "server": "dns-local" },
       { "domain_suffix": [ ".internal", "corp.kuaishou.com", "corp.kuaishou.com.rpz", "prt.kuaishou.com", "staging.kuaishou.com", "gifshow.com", "kwaitalk.com" ], "action": "route", "server": "dns-local" },
-      { "domain_suffix": [ "msftncsi.com", "msftconnecttest.com" ], "action": "route", "server": "dns-ali" },
       { "clash_mode": "Global", "query_type": [ "A", "AAAA" ], "action": "route", "server": "fake-ip-dns-server" },
       { "clash_mode": "Direct", "action": "route", "server": "dns-ali" },
       { "rule_set": "geosite-cn", "action": "route", "server": "dns-ali" },
