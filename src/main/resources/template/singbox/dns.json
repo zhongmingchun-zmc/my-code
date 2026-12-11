@@ -5,14 +5,15 @@
       { "tag": "dns-bootstrap", "type": "udp", "server": "223.5.5.5" },
       { "tag": "dns-ali", "type": "https", "server": "dns.alidns.com", "path": "/dns-query", "domain_resolver": { "server": "dns-bootstrap" }, "tls": { "enabled": true, "server_name": "dns.alidns.com" } },
       { "tag": "dns-google", "detour": "🚀 Proxy", "type": "https", "server": "dns.google", "path": "/dns-query", "domain_resolver": { "server": "dns-bootstrap" }, "tls": { "enabled": true, "server_name": "dns.google" } },
-      { "tag": "dns-fakeip", "type": "fakeip", "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18" },
+      { "tag": "dns-fakeip", "type": "fakeip", "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18" }
     ],
     "rules": [
       { "preferred_by": [ "dns-local" ], "action": "route", "server": "dns-local" },
-      { "domain_suffix": [ "internal", "corp.kuaishou.com", "corp.kuaishou.com.rpz.", "prt.kuaishou.com", "staging.kuaishou.com", "gifshow.com", "kwaitalk.com", "qingque.cn" ], "action": "route", "server": "dns-local" },
+      { "domain_suffix": [ ".internal", "corp.kuaishou.com", "corp.kuaishou.com.rpz", "prt.kuaishou.com", "staging.kuaishou.com", "gifshow.com", "kwaitalk.com", "qingque.cn" ], "action": "route", "server": "dns-local" },
       { "clash_mode": "全局", "query_type": [ "A", "AAAA" ], "action": "route", "server": "dns-fakeip" },
       { "clash_mode": "直连", "action": "route", "server": "dns-ali" },
       { "rule_set": "geosite-cn", "action": "route", "server": "dns-ali" },
+      { "query_type": [ "HTTPS" ], "action": "route", "server": "dns-google" },
       { "query_type": [ "A", "AAAA" ], "action": "route", "server": "dns-fakeip" }
     ],
     "final": "dns-google",
