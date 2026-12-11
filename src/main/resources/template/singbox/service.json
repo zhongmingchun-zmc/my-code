@@ -1,5 +1,5 @@
 {
   "services": [
-    { "type": "api", "tag": "singbox-api", "listen": "127.0.0.1", "listen_port": 9095, "secret": "", "access_control_allow_origin": [ "*" ], "access_control_allow_private_network": false, "dashboard": { "enabled": true, "path": "./dashboard", "download_url": "https://github.com/SagerNet/sing-box-dashboard/archive/refs/heads/gh-pages.zip", "http_client": "rule-set-download-http-client", "update_interval": "1d" } }
+    { "type": "api", "tag": "singbox-api", "listen": "0.0.0.0", "listen_port": 9095, "secret": "", "access_control_allow_origin": [ "*" ], "access_control_allow_private_network": false, "dashboard": { "enabled": true, "path": "./dashboard", "download_url": "https://github.com/SagerNet/sing-box-dashboard/archive/refs/heads/gh-pages.zip", "http_client": "rule-set-download-http-client", "update_interval": "1d" } }
   ]
 }

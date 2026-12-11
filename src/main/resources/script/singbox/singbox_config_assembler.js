@@ -3,7 +3,7 @@
  *
  * 使用方式：
  * 1. 在 Sub-Store 中为 sing-box 配置添加「脚本操作」，模式选择「脚本」。
- * 2. 把下方 SECTION_URLS / OUTBOUNDS_URL 换成你的 Sub-Store 分享链接。
+ * 2. 把下方 SECTION_URLS 中的模块链接换成你的 Sub-Store 分享链接。
  * 3. 保存后预览结果，即为完整的 sing-box JSON 配置。
  *
  * 输入：
@@ -30,9 +30,8 @@ const SECTION_URLS = {
   http_clients: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_http_clients',
   services: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_services',
   experimental: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_experimental',
+  outbounds: 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_outbounds',
 };
-
-const OUTBOUNDS_URL = 'http://substore.zhongmingchun.site/substore/api/file/singbox_template_outbounds';
 
 // ───────────────────────── 分组命名 ─────────────────────────
 
@@ -196,7 +195,7 @@ async function fetchSection(key) {
  * 下载机场订阅，返回节点数组。
  */
 async function fetchNodes() {
-  const parsed = await fetchJson(OUTBOUNDS_URL, 'outbounds');
+  const parsed = await fetchJson(SECTION_URLS.outbounds, 'outbounds');
 
   if (!isPlainObject(parsed) || !Array.isArray(parsed.outbounds)) {
     throw new Error('[Sing-box 组装] 订阅内容缺少 outbounds 数组');
@@ -699,6 +698,7 @@ function formatValue(value, depth) {
 
 const sections = {};
 for (const key of Object.keys(SECTION_URLS)) {
+  if (key === 'outbounds') continue;
   sections[key] = await fetchSection(key);
 }
 
