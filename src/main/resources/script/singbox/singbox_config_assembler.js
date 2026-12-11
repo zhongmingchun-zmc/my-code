@@ -93,7 +93,7 @@ const REGION_KEYWORDS = [
   { flag: '🇯🇵', name: '日本', keywords: ['日本', 'JP', 'Japan', '东京', '大阪'] },
   { flag: '🇸🇬', name: '新加坡', keywords: ['新加坡', '狮城', 'SG', 'Singapore'] },
   { flag: '🇹🇼', name: '台湾', keywords: ['台湾', '臺灣', 'TW', 'Taiwan'] },
-  { flag: '🇺🇸', name: '美国', keywords: ['美国', 'US', 'USA', 'United States', '洛杉矶', '圣何塞', '西雅图', '纽约'] },
+  { flag: '🇺🇸', name: '美国', keywords: ['美国', 'US', 'USA', 'United States', '洛杉矶', '圣何塞', '西雅图', '纽约'] }
 ];
 
 // ───────────────────────── 测速参数 ─────────────────────────
