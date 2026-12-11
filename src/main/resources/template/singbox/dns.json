@@ -8,8 +8,8 @@
       { "tag": "fake-ip-dns-server", "type": "fakeip", "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18" }
     ],
     "rules": [
-      { "preferred_by": [ "hosts", "local", "mdns" ], "action": "route", "server": "dns-local" },
-      { "clash_mode": "全局", "action": "route", "server": "fake-ip-dns-server" },
+      { "preferred_by": [ "dns-local" ], "action": "route", "server": "dns-local" },
+      { "clash_mode": "全局", "query_type": [ "A", "AAAA" ], "action": "route", "server": "fake-ip-dns-server" },
       { "clash_mode": "直连", "action": "route", "server": "dns-cn" },
       { "rule_set": "geosite-cn", "action": "route", "server": "dns-cn" },
       { "query_type": [ "A", "AAAA" ], "action": "route", "server": "fake-ip-dns-server" }

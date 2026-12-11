@@ -4,7 +4,7 @@
       { "action": "sniff" },
       { "ip_is_private": true, "action": "route", "outbound": "DIRECT" },
       { "clash_mode": "直连", "action": "route", "outbound": "DIRECT" },
-      { "clash_mode": "全局", "query_type": [ "A", "AAAA" ], "action": "route", "server": "fake-ip-dns-server" },
+      { "clash_mode": "全局", "action": "route", "outbound": "🚀 Proxy" },
       { "rule_set": [ "geosite-category-ai-!cn" ], "action": "route", "outbound": "🤖 AI" },
       { "rule_set": [ "geosite-youtube" ], "action": "route", "outbound": "▶️ YouTube" },
       { "rule_set": [ "geosite-tiktok" ], "action": "route", "outbound": "🎵 TikTok" },
