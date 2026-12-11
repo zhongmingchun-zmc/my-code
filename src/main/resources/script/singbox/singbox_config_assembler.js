@@ -118,7 +118,7 @@ const REGION_KEYWORDS = [
 // ───────────────────────── 测速参数 ─────────────────────────
 
 const REGION_TEST_URL = 'https://www.gstatic.com/generate_204';
-const DIRECT_TEST_URL = 'https://www.baidu.com';
+const DIRECT_TEST_URL = 'http://connect.rom.miui.com/generate_204';
 const TEST_INTERVAL = '1d';
 const TEST_TOLERANCE = 50;
 // urltest 要求 interval <= idle_timeout，idle_timeout 默认 30m，必须显式抬高
