@@ -296,8 +296,8 @@ function groupByQuality(nodes) {
  */
 function createRegionGroup(tag, nodes) {
   return {
-    type: 'urltest',
     tag,
+    type: 'urltest',
     outbounds: nodes.map((node) => node.tag),
     url: REGION_TEST_URL,
     interval: TEST_INTERVAL,
@@ -361,8 +361,8 @@ function buildRegionGroups(nodes) {
  */
 function createSelector(tag, members, defaultTag) {
   const group = {
-    type: 'selector',
     tag,
+    type: 'selector',
     outbounds: [...members],
   };
 
@@ -398,8 +398,8 @@ function buildPolicyGroups(regionGroupTags) {
  */
 function createDirectGroup() {
   return {
-    type: 'urltest',
     tag: DIRECT_GROUP,
+    type: 'urltest',
     outbounds: [DIRECT_NODE],
     url: DIRECT_TEST_URL,
     interval: TEST_INTERVAL,
@@ -423,8 +423,8 @@ function buildOutbounds(nodes) {
     ),
     createDirectGroup(),
     createSelector(MANUAL_GROUP, nodeTags),
-    { type: 'direct', tag: DIRECT_NODE },
-    { type: 'block', tag: REJECT_NODE },
+    { tag: DIRECT_NODE, type: 'direct' },
+    { tag: REJECT_NODE, type: 'block' },
     ...buildPolicyGroups(regionGroupTags),
     ...regionGroups,
     ...nodes,
