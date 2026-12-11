@@ -17,7 +17,7 @@
 
 // 原始 singbox_config_assembler.js 的 Sub-Store 文件链接
 const ASSEMBLER_URL =
-  'http://substore.zhongmingchun.site/substore/api/file/singbox_config_assembler';
+  'http://substore.zhongmingchun.site/substore/api/file/singbox_config_assembler.js';
 
 // inbounds_momo.json 的 Sub-Store 文件链接
 const INBOUNDS_MOMO_URL =
