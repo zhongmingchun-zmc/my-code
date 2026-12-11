@@ -1,6 +1,16 @@
 {
   "experimental": {
-      "clash_api": { "external_controller": "127.0.0.1:9090", "external_ui": "ui", "external_ui_download_url": "https://github.com/Zephyruso/zashboard/releases/latest/download/dist-cdn-fonts.zip", "external_ui_download_detour": "🚀 Proxy", "secret": "" },
-      "cache_file": { "enabled": true, "store_fakeip": true }
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090",
+      "external_ui": "ui",
+      "external_ui_download_url": "https://github.com/Zephyruso/zashboard/releases/latest/download/dist-cdn-fonts.zip",
+      "external_ui_download_detour": "🚀 Proxy",
+      "default_mode": "规则",
+      "secret": ""
+    },
+    "cache_file": {
+      "enabled": true,
+      "store_fakeip": true
     }
+  }
 }
