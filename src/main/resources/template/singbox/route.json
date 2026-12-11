@@ -3,13 +3,13 @@
     "rules": [
       { "action": "sniff" },
       { "protocol": "dns", "action": "hijack-dns" },
-      { "ip_is_private": true, "action": "route", "outbound": "🇨🇳 CN" },
+      { "ip_is_private": true, "action": "route", "outbound": "DIRECT" },
 
-      { "clash_mode": "Direct", "action": "route", "outbound": "🇨🇳 CN" },
+      { "clash_mode": "Direct", "action": "route", "outbound": "DIRECT" },
       { "clash_mode": "Global", "action": "route", "outbound": "🏁 Final" },
 
-      { "ip_cidr": [ "10.0.0.0/8", "172.16.0.0/12" ], "action": "route", "outbound": "🇨🇳 CN" },
-      { "domain_suffix": [ "internal", "corp.kuaishou.com", "corp.kuaishou.com.rpz", "prt.kuaishou.com", "staging.kuaishou.com", "gifshow.com", "kwaitalk.com", "qingque.cn" ], "action": "route", "outbound": "🇨🇳 CN" },
+      { "ip_cidr": [ "10.0.0.0/8", "172.16.0.0/12" ], "action": "route", "outbound": "DIRECT" },
+      { "domain_suffix": [ "internal", "corp.kuaishou.com", "corp.kuaishou.com.rpz", "prt.kuaishou.com", "staging.kuaishou.com", "gifshow.com", "kwaitalk.com", "qingque.cn" ], "action": "route", "outbound": "DIRECT" },
 
       { "rule_set": [ "geosite-category-ai-!cn" ], "action": "route", "outbound": "🤖 AI" },
       { "rule_set": [ "geosite-youtube" ], "action": "route", "outbound": "▶️ YouTube" },
@@ -23,7 +23,7 @@
       { "domain_suffix": [ "push.apple.com", "push-apple.com", "courier-push-apple.com", "courier-push-apple.com.akadns.net" ], "action": "route", "outbound": "🍎 Apple APNs" },
       { "domain_suffix": [ "cdn.apple.com", "cdn-apple.com", "apple.com.cn", "icloud.com.cn", "icloud-content.com.cn", "icloud.net.cn", "time.apple.com", "time-macos.apple.com" ], "action": "route", "outbound": "🍎 Apple CN" },
       { "domain_keyword": [ "iosapps" ], "action": "route", "outbound": "🍎 Apple CN" },
-      { "domain_keyword": [ "apple" ], "action": "route", "outbound": "🍎 Apple" },
+      { "domain_keyword": [ "itunes" ,"apple" ], "action": "route", "outbound": "🍎 Apple" },
       { "rule_set": [ "geosite-microsoft" ], "action": "route", "outbound": "💻 Microsoft" },
       { "rule_set": [ "geosite-telegram" ], "action": "route", "outbound": "✈️ Telegram" },
       { "rule_set": [ "geoip-telegram" ], "action": "route", "outbound": "✈️ Telegram" },
