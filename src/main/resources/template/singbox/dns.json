@@ -17,7 +17,6 @@
       { "query_type": [ "A", "AAAA" ], "action": "route", "server": "dns-fakeip" }
     ],
     "final": "dns-google",
-    "strategy": "prefer_ipv4",
     "reverse_mapping": true
   }
 }
