@@ -4,7 +4,7 @@
       { "action": "sniff" },
 
       { "ip_cidr": [ "10.0.0.0/8", "172.16.0.0/12" ], "action": "route", "outbound": "🇨🇳 CN" },
-      { "domain_suffix": [ ".internal", "corp.kuaishou.com", "corp.kuaishou.com.rpz", "prt.kuaishou.com", "staging.kuaishou.com", "gifshow.com", "kwaitalk.com", "qingque.cn" ], "action": "route", "outbound": "🇨🇳 CN" },
+      { "domain_suffix": [ ".internal", "corp.kuaishou.com", "corp.kuaishou.com.rpz.", "prt.kuaishou.com", "staging.kuaishou.com", "gifshow.com", "kwaitalk.com", "qingque.cn" ], "action": "route", "outbound": "🇨🇳 CN" },
 
       { "ip_is_private": true, "action": "route", "outbound": "🇨🇳 CN" },
 
