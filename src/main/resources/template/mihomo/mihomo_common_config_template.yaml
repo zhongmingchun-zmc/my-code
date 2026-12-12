@@ -38,16 +38,3 @@ dns:
     geosite:cn:
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
-
-proxies:
-  - { name: 示例节点, type: vless, server: xxx.xxx.com, port: 443, uuid: 09584b5b-9e6b-46df-ab19-0d1b91b0b3f1, udp: true, tls: true, skip-cert-verify: false, flow: '', client-fingerprint: safari, servername: xxx.xxx.com, network: ws, ws-opts: { path: /xxx/xx/x, headers: { Host: xxx.xxx.com } } }
-
-proxy-groups:
-  - { name: 手动选择, type: select, proxies: [ 自动选择, 故障转移, 示例节点 ] }
-  - { name: 自动选择, type: url-test, url: 'https://www.gstatic.com/generate_204', interval: 86400, proxies: [ 示例节点 ] }
-  - { name: 故障转移, type: fallback, url: 'https://www.gstatic.com/generate_204', interval: 7200,  proxies: [ 示例节点 ] }
-
-rules:
-  - GEOSITE,cn,DIRECT
-  - GEOIP,CN,DIRECT,no-resolve
-  - MATCH,手动选择
